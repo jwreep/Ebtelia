@@ -1,0 +1,16 @@
+name = "Ebtelia"
+uuid = "0d685509-234e-4a73-b3b0-f807fdcee2e4"
+version = "0.1.0"
+authors = ["jwreep"]
+
+[deps]
+OrdinaryDiffEq = "1dea7af3-3e70-54e6-95c3-0bf5283fa5ed"
+PhysicalConstants = "5ad8b20f-a522-5ce9-bfc9-ddf1d5bda6ab"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[compat]
+OrdinaryDiffEq = "7.8.1"
+PhysicalConstants = "0.2.5"
+Plots = "1.41.9"
+Unitful = "1.29.0"

@@ -1,0 +1,20 @@
+using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass
+
+# Basic physics constants:
+const k_B = ustrip(u"erg/K", BoltzmannConstant)
+const m_e = ustrip(u"g", ElectronMass)
+
+# The coefficients, power indices, and temperature bounds in Klimchuk et al 2008 (K08)
+# used in the calculation of the emissivity
+const K08_coeff = [1.09e-31, 8.87e-17, 1.90e-22, 3.53e-13, 3.46e-25, 5.49e-16, 1.96e-27]
+const K08_power = [2.0, -1.0, 0.0, -1.5, 1.0/3.0, -1.0, 0.5]
+const K08_bounds = [4.97, 5.67, 6.18, 6.55, 6.90, 7.63]
+
+# Other constants used in the code
+
+# The c-constants defined in Klimchuk et al 2008, held fixed:
+const c1 = 4.0    # c1, the ratio of radiative losses in the corona to those in the TR,
+const c2 = 0.87   # c2, the ratio of average temperature to apex temperature
+const c3 = 0.5    # c3, the ratio of coronal base temperature to apex temperature
+const kappa0 = 1e-6  # the Spitzer-Harm thermal conduction coefficient, held at 1e-6 by K08
+const beta = 1.0/6.0  # thermal flux limiting coefficient, set to 1/6 by K08

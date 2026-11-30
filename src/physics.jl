@@ -1,0 +1,87 @@
+"""
+    emissivity(temperature; coeff=K08_coeff, power=K08_power, bounds=K08_bounds)
+
+Return the emissivity function ``Lambda(T)`` at a temperature `T` [K].
+
+The function uses a piece-wise power law fit, assuming it is solely a function of temperature,
+with the default coefficients and power law indices those specified in Klimchuk et al 2008.
+
+# Arguments
+- `temperature`: temperature in K. Must be positive.
+
+# Keywords
+- `bounds`: `log10(T)` boundaries between temperature ranges
+- `coeff`: coefficient for each temperature range
+- `power`: exponent for each temperature range 
+
+# Examples
+```julia
+julia> Ebtelia.emissivity(2e6)
+1.2480434687942565e-22
+```
+"""
+function emissivity(temperature; coeff=K08_coeff, power=K08_power, bounds=K08_bounds)
+    if temperature < 0.0
+        return 0.0
+    end
+    index = searchsortedfirst(bounds, log10(temperature))
+    return coeff[index] * (temperature^(power[index]))
+end
+
+
+"""
+    thermal_conduction(temperature, density, params)
+
+Calculates the thermal conduction term for a given temperature, density, and loop length.
+"""
+function thermal_conduction(temperature, density, params)
+    F_c = (-2.0/7.0) * kappa0 * (temperature/c2)^(7.0/2.0) / params.L
+    kT = k_B * temperature  # just silly optimizing 
+    F_s = -1.5*beta*density*kT*sqrt(kT/m_e)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
+    return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
+end
+
+
+"""
+    ebtel_equations!(du, u, p, t)
+    
+The definition of the basic EBTEL equations solved by the code, following Klimchuk
+et al 2008.  
+
+Not meant to be user-facing.
+"""
+function ebtel_equations!(du, u, p, t)
+    # u[1] -> average coronal pressure
+    # u[2] -> average coronal number density
+    # u[3] -> average coronal temperature
+    
+    # radiation:
+    R_c = u[2]^2 * emissivity(u[3])
+    
+    # thermal conduction:
+    F_0 = thermal_conduction(u[3], u[2], p)
+    
+    # heating:
+    Q = calculate_heating_rate(p, t)
+    
+    # the derivatives:
+    du[1] = (2.0/3.0)*( Q - R_c * (1.0 + c1) ) 
+    du[2] = -c2/(5.0*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+    du[3] = u[3] * ( du[1]/u[1] - du[2]/u[2] )
+    
+    # no need to return anything -- the ODE solver parses this automatically
+    return nothing
+
+end
+
+
+"""
+    velocity(solution, parameters)
+    
+Calculates the velocity at each time step stored in the solution.
+"""
+function velocity(solution, parameters)
+    derived(calculate_velocity, solution, parameters)
+end
+
+

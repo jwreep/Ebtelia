@@ -1,0 +1,99 @@
+"""
+    derived(g, solution, parameters)
+
+A function for zipping up solutions for derived quantities like velocity or DEM
+"""
+function derived(g, solution, parameters)
+    [g(u, parameters) for u in solution.u]
+end
+
+
+"""
+    initial_state(temperature, density)
+    
+Creates a vector of [pressure, density, temperature] using the ideal gas law. 
+
+Used in the setup of a simulation, and not meant to be user-facing.
+"""
+function initial_state(temperature, density)
+    pressure = 2.0 * k_B * density * temperature
+    return [pressure, density, temperature]
+end
+
+
+"""
+"""
+function event_times(events, timespan)
+    times = Float64[]
+    for event in events
+        push!(times, event.start, 
+                     event.start + event.rise_duration,
+                     event.start + event.duration - event.decay_duration,
+                     event.start + event.duration
+             )
+    end
+    sort!(times)
+    unique!(times)
+    filter!(t -> timespan[1] < t < timespan[2], times)
+    return times
+end
+
+
+"""
+"""
+function calculate_heating_rate(params, current_time)
+    total_heat = params.Q0
+    for event in params.events
+        
+        end_time = event.start + event.duration
+        if current_time > end_time
+            continue
+        end
+        
+        rise_end = event.start + event.rise_duration
+        decay_start = event.start + event.duration - event.decay_duration
+        
+        if current_time >= event.start && current_time < rise_end
+            total_heat += (current_time - event.start) * (event.peak / event.rise_duration)
+        elseif current_time >= rise_end && current_time < decay_start
+            total_heat += event.peak
+        elseif current_time >= decay_start && current_time < end_time
+            total_heat += event.peak * (end_time - current_time) / event.decay_duration
+        end
+    end
+    return total_heat
+end
+
+
+"""
+    calculate_velocity(u, params)
+    
+A helper function to calculate the velocity at a given time.
+ (not meant to be user-facing: see the `velocity` function)
+"""
+function calculate_velocity(u, params)
+    
+    P, n, T = u
+    
+    # radiation:
+    R_TR = c1 * n^2 * emissivity(T)
+
+    # thermal conduction:
+    F_0 = thermal_conduction(T, n, params)
+    
+    return -2.0 * (F_0 + R_TR) / (5.0 * P)
+end
+
+
+"""
+    calculate_DEM(u, params)
+"""
+function calculate_DEM(u, params)
+    
+    P, n, T = u
+    
+    T_a = T / c2
+    
+    total_coronal_DEM = 2 * params.L * n^2
+    
+end
