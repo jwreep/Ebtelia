@@ -4,11 +4,18 @@ using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass
 const k_B = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
 
+# Radiative loss constants:
+
 # The coefficients, power indices, and temperature bounds in Klimchuk et al 2008 (K08)
 # used in the calculation of the emissivity
-const K08_coeff = [1.09e-31, 8.87e-17, 1.90e-22, 3.53e-13, 3.46e-25, 5.49e-16, 1.96e-27]
-const K08_power = [2.0, -1.0, 0.0, -1.5, 1.0/3.0, -1.0, 0.5]
-const K08_bounds = [4.97, 5.67, 6.18, 6.55, 6.90, 7.63]
+const K08_coeff = [0.0, 1.0909e-31, 8.8669e-17, 1.8957e-22, 3.5300e-13, 3.4629e-25, 5.4883e-16, 1.96e-27]
+const K08_power = [0.0, 2, -1, 0.0, -1.5, 1.0/3.0, -1, 0.5]
+const K08_bounds = [4.0, 4.97, 5.67, 6.18, 6.55, 6.90, 7.63]
+
+# The  coefficients, power indices, and temperature bounds in Rosner et al 1978 (RTV)
+const RTV_coeff = [0.0, 1.4125e-22, 1.0e-31, 6.3096e-22, 3.9811e-11, 1.1482e-22, 1.8621e-18]
+const RTV_power = [0.0, 0.0, 2, 0.0, -2, 0, -2.0/3.0]
+const RTV_bounds = [4.3, 4.6, 4.9, 5.4, 5.75, 6.3]
 
 # Other constants used in the code
 

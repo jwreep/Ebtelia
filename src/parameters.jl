@@ -19,17 +19,31 @@ Base.@kwdef struct heating_event
     end
 end
 
+Base.@kwdef struct loss_table
+    coeff::Vector{Float64} = K08_coeff     # the power law coefficients used by the radiative loss calculation
+    power::Vector{Float64} = K08_power     # the power law indices used by the radiative loss calculation
+    bounds::Vector{Float64} = K08_bounds   # the temperature bounds in the power law fits
+end
+
+const loss_table_list = Dict(
+    :K08 => loss_table(K08_coeff, K08_power, K08_bounds),
+    :RTV => loss_table(RTV_coeff, RTV_power, RTV_bounds),
+)
+Base.convert(::Type{loss_table}, name::Symbol) = loss_table_list[name]
+
 Base.@kwdef struct Params
     L::Float64 = 5e9                                  # Loop HALF-length [cm]
     Q0::Float64 = 1e-5                                # Loop-averaged background heating rate [erg/s/cm^3]
     events::Vector{heating_event} = heating_event[]   # no heating events by default, append to this vector
+    rad_losses::loss_table = loss_table()             # radiative loss rate, default to power law fits in Klimchuk et al 2008
     
-    function Params(L, Q0, events)
+    function Params(L, Q0, events, rad_losses)
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
             throw(ArgumentError("The background heating rate cannot be negative"))
-        return new(L, Q0, events)
+        return new(L, Q0, events, rad_losses)
     end
 end
+
 

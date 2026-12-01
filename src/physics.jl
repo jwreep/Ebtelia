@@ -20,12 +20,12 @@ julia> Ebtelia.emissivity(2e6)
 1.2480434687942565e-22
 ```
 """
-function emissivity(temperature; coeff=K08_coeff, power=K08_power, bounds=K08_bounds)
+function emissivity(temperature; rad_losses::loss_table=loss_table())    
     if temperature < 0.0
         return 0.0
     end
-    index = searchsortedfirst(bounds, log10(temperature))
-    return coeff[index] * (temperature^(power[index]))
+    index = searchsortedfirst(rad_losses.bounds, log10(temperature))
+    return rad_losses.coeff[index] * (temperature^(rad_losses.power[index]))
 end
 
 
@@ -56,7 +56,7 @@ function ebtel_equations!(du, u, p, t)
     # u[3] -> average coronal temperature
     
     # radiation:
-    R_c = u[2]^2 * emissivity(u[3])
+    R_c = u[2]^2 * emissivity(u[3]; rad_losses = p.rad_losses)
     
     # thermal conduction:
     F_0 = thermal_conduction(u[3], u[2], p)

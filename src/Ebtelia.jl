@@ -8,8 +8,8 @@ export Params, run_ebtel, heating_event, plot_sim
 
 include("constants.jl")
 include("helpers.jl")
-include("physics.jl")
 include("parameters.jl")
+include("physics.jl")
 include("plotting.jl")
 
 function run_ebtel(T0, n0; timespan=(0.0, 1e3), p=Params())

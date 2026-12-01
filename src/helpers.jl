@@ -76,7 +76,7 @@ function calculate_velocity(u, params)
     P, n, T = u
     
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T)
+    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses)
 
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
