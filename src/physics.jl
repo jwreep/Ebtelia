@@ -1,5 +1,5 @@
 """
-    emissivity(temperature; coeff=K08_coeff, power=K08_power, bounds=K08_bounds)
+    emissivity(temperature; rad_losses=loss_table())
 
 Return the emissivity function ``Lambda(T)`` at a temperature `T` [K].
 
@@ -10,14 +10,14 @@ with the default coefficients and power law indices those specified in Klimchuk 
 - `temperature`: temperature in K. Must be positive.
 
 # Keywords
-- `bounds`: `log10(T)` boundaries between temperature ranges
-- `coeff`: coefficient for each temperature range
-- `power`: exponent for each temperature range 
+- `rad_losses`: an `Ebtelia.loss_table` structure specifying the power law fit to use
 
 # Examples
 ```julia
 julia> Ebtelia.emissivity(2e6)
 1.2480434687942565e-22
+julia> Ebtelia.emissivity(1e6; rad_losses = Ebtelia.loss_table_list[:RTV])
+1.1482e-22
 ```
 """
 function emissivity(temperature; rad_losses::loss_table=loss_table())    
