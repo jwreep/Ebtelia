@@ -36,14 +36,24 @@ Base.@kwdef struct Params
     Q0::Float64 = 1e-5                                # Loop-averaged background heating rate [erg/s/cm^3]
     events::Vector{heating_event} = heating_event[]   # no heating events by default, append to this vector
     rad_losses::loss_table = loss_table()             # radiative loss rate, default to power law fits in Klimchuk et al 2008
+    timespan::Tuple{Float64, Float64} = (0.0, 1e3)    # the time range to solve [s]
     
-    function Params(L, Q0, events, rad_losses)
+    function Params(L, Q0, events, rad_losses, timespan)
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
             throw(ArgumentError("The background heating rate cannot be negative"))
-        return new(L, Q0, events, rad_losses)
+        return new(L, Q0, events, rad_losses, timespan)
     end
 end
 
+struct simulation_results
+    density::Vector{Float64}
+    temperature::Vector{Float64}
+    pressure::Vector{Float64}
+    velocity::Vector{Float64}
+    time::Vector{Float64}
+    solution                # the raw solution to the ODE
+    params::Params          # the params configuration used to solve
+end
 

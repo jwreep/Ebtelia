@@ -12,17 +12,19 @@ include("parameters.jl")
 include("physics.jl")
 include("plotting.jl")
 
-function run_ebtel(T0, n0; timespan=(0.0, 1e3), p=Params())
-
+function run_ebtel(T0, n0; p=Params(), dt=10.0)
+    dt > 0 || 
+        throw(ArgumentError("dt must be positive"))
+    
     u0 = initial_state(T0, n0)
-    prob = ODEProblem(ebtel_equations!, u0, timespan, p)
+    prob = ODEProblem(ebtel_equations!, u0, p.timespan, p)
     
     solution = solve(prob, Tsit5(); reltol=1e-8, abstol=1e-8,
-                isoutofdomain = (u, p, t) -> minimum(u) <= 0,
-                tstops=event_times(p.events, timespan)
+                isoutofdomain = (u, _, _) -> minimum(u) <= 0,
+                tstops=event_times(p.events, p.timespan)
                 )
 
-    return solution
+    return create_results_structure(solution, p, dt)
     
 end
 

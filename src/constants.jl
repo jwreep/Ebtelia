@@ -3,6 +3,7 @@ using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass
 # Basic physics constants:
 const k_B = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
+const gamma = 5/3   # the adiabatic index = 5/3 for ideal gas
 
 # Radiative loss constants:
 
@@ -24,4 +25,4 @@ const c1 = 4.0    # c1, the ratio of radiative losses in the corona to those in 
 const c2 = 0.87   # c2, the ratio of average temperature to apex temperature
 const c3 = 0.5    # c3, the ratio of coronal base temperature to apex temperature
 const kappa0 = 1e-6  # the Spitzer-Harm thermal conduction coefficient, held at 1e-6 by K08
-const beta = 1.0/6.0  # thermal flux limiting coefficient, set to 1/6 by K08
+const beta = 1/6  # thermal flux limiting coefficient, set to 1/6 by K08

@@ -21,7 +21,7 @@ julia> Ebtelia.emissivity(1e6; rad_losses = Ebtelia.loss_table_list[:RTV])
 ```
 """
 function emissivity(temperature; rad_losses::loss_table=loss_table())    
-    if temperature < 0.0
+    if temperature < 0
         return 0.0
     end
     index = searchsortedfirst(rad_losses.bounds, log10(temperature))
@@ -35,7 +35,7 @@ end
 Calculates the thermal conduction term for a given temperature, density, and loop length.
 """
 function thermal_conduction(temperature, density, params)
-    F_c = (-2.0/7.0) * kappa0 * (temperature/c2)^(7.0/2.0) / params.L
+    F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / params.L
     kT = k_B * temperature  # just silly optimizing 
     F_s = -1.5*beta*density*kT*sqrt(kT/m_e)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
     return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
@@ -65,8 +65,8 @@ function ebtel_equations!(du, u, p, t)
     Q = calculate_heating_rate(p, t)
     
     # the derivatives:
-    du[1] = (2.0/3.0)*( Q - R_c * (1.0 + c1) ) 
-    du[2] = -c2/(5.0*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+    du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
+    du[2] = -(c2*(gamma-1))/(2*gamma*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
     du[3] = u[3] * ( du[1]/u[1] - du[2]/u[2] )
     
     # no need to return anything -- the ODE solver parses this automatically

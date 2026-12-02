@@ -16,7 +16,7 @@ Creates a vector of [pressure, density, temperature] using the ideal gas law.
 Used in the setup of a simulation, and not meant to be user-facing.
 """
 function initial_state(temperature, density)
-    pressure = 2.0 * k_B * density * temperature
+    pressure = 2 * k_B * density * temperature
     return [pressure, density, temperature]
 end
 
@@ -81,7 +81,7 @@ function calculate_velocity(u, params)
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
     
-    return -2.0 * (F_0 + R_TR) / (5.0 * P)
+    return -2 * (F_0 + R_TR) / (5 * P)
 end
 
 
@@ -96,4 +96,30 @@ function calculate_DEM(u, params)
     
     total_coronal_DEM = 2 * params.L * n^2
     
+end
+
+
+"""
+    create_results_structure(solution, params, dt)
+    
+Creates a structure with simulation results to return to the user at a specified 
+time step, rather than using the raw time steps of the ODE solver, though the raw
+solution is also bundled with this structure.
+
+Not meant to be a user-facing function.
+"""
+function create_results_structure(solution, params, dt)
+
+    # create the time range from user-specified dt
+    t = range(params.timespan[1], params.timespan[2]; step=dt)
+    
+    # interpolate the solution to the exact times
+    states = solution(t)
+    
+    P = states[1,:]
+    n = states[2,:]
+    T = states[3,:]
+    v = [calculate_velocity(u, params) for u in states.u]
+    
+    return simulation_results(n, T, P, v, collect(t), solution, params)
 end
