@@ -21,7 +21,7 @@ function run_ebtel(T0, n0; p=Params(), dt=10.0)
     
     solution = solve(prob, Tsit5(); reltol=1e-8, abstol=1e-8,
                 isoutofdomain = (u, _, _) -> minimum(u) <= 0,
-                tstops=event_times(p.events, p.timespan)
+                tstops=event_times(p.events, p.beam_events, p.timespan)
                 )
 
     return create_results_structure(solution, p, dt)

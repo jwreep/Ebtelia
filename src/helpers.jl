@@ -23,9 +23,16 @@ end
 
 """
 """
-function event_times(events, timespan)
+function event_times(events, beam_events, timespan)
     times = Float64[]
     for event in events
+        push!(times, event.start, 
+                     event.start + event.rise_duration,
+                     event.start + event.duration - event.decay_duration,
+                     event.start + event.duration
+             )
+    end
+    for event in beam_events
         push!(times, event.start, 
                      event.start + event.rise_duration,
                      event.start + event.duration - event.decay_duration,
@@ -62,6 +69,34 @@ function calculate_heating_rate(params, current_time)
         end
     end
     return total_heat
+end
+
+
+"""
+    calculate_beam_flux(beam_event, current_time)
+    
+Calculates the current beam flux (erg s⁻¹ cm⁻²) for a given electron beam heating event.
+"""
+function calculate_beam_flux(beam_event, current_time)
+        
+    end_time = beam_event.start + beam_event.duration
+    if current_time > end_time || current_time < beam_event.start
+        return 0.0
+    end
+        
+    rise_end = beam_event.start + beam_event.rise_duration
+    decay_start = beam_event.start + beam_event.duration - beam_event.decay_duration
+    
+    beam_flux = 0.0
+    if current_time >= beam_event.start && current_time < rise_end
+        beam_flux = (current_time - beam_event.start) * (beam_event.peak_flux / beam_event.rise_duration)
+    elseif current_time >= rise_end && current_time < decay_start
+        beam_flux = beam_event.peak_flux
+    elseif current_time >= decay_start && current_time < end_time
+        beam_flux = beam_event.peak_flux * (end_time - current_time) / beam_event.decay_duration
+    end
+
+    return beam_flux
 end
 
 

@@ -5,6 +5,9 @@ const k_B = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
 const gamma = 5/3   # the adiabatic index = 5/3 for ideal gas
 
+# Conversions:
+const keV_to_erg = ustrip(u"erg",1u"keV")
+
 # Radiative loss constants:
 
 # The coefficients, power indices, and temperature bounds in Klimchuk et al 2008 (K08)

@@ -11,13 +11,39 @@ Base.@kwdef struct heating_event
             throw(ArgumentError("A heating event's total duration must be positive"))
         peak >=0 || 
             throw(ArgumentError("The peak heating rate must be >= 0"))
-        rise_duration + decay_duration <= duration || 
-            throw(ArgumentError("The rise and decay durations cannot exceed the total heating duration"))
         (rise_duration >= 0 && decay_duration >= 0) ||
             throw(ArgumentError("The rise and decay durations cannot be negative"))
+        rise_duration + decay_duration <= duration || 
+            throw(ArgumentError("The rise and decay durations cannot exceed the total heating duration"))
         return new(peak, start, duration, rise_duration, decay_duration)
     end
 end
+
+
+Base.@kwdef struct beam_event
+    mean_energy::Float64 = 50.0   # the mean energy of the beam electrons [keV]
+    peak_flux::Float64            # the peak of the beam's energy flux [erg/s/cm^2]
+    start::Float64                # start of beam event [s]
+    duration::Float64             # duration of beam event [s]
+    rise_duration::Float64        # duration of rising phase [s]
+    decay_duration::Float64       # duration of decay phase [s]
+
+    # Inner constructor to validate the event:
+    function beam_event(mean_energy, peak_flux, start, duration, rise_duration, decay_duration)
+        mean_energy > 0 ||
+            throw(ArgumentError("The mean energy of the accelerated electrons must be positive"))
+        duration > 0 || 
+            throw(ArgumentError("A beam event's total duration must be positive"))
+        peak_flux >=0 || 
+            throw(ArgumentError("The peak energy flux must be >= 0"))
+        (rise_duration >= 0 && decay_duration >= 0) ||
+            throw(ArgumentError("The rise and decay durations cannot be negative"))
+        rise_duration + decay_duration <= duration || 
+            throw(ArgumentError("The rise and decay durations cannot exceed the total beam duration"))
+        return new(mean_energy, peak_flux, start, duration, rise_duration, decay_duration)
+    end
+end
+
 
 Base.@kwdef struct loss_table
     coeff::Vector{Float64} = K08_coeff     # the power law coefficients used by the radiative loss calculation
@@ -37,13 +63,16 @@ Base.@kwdef struct Params
     events::Vector{heating_event} = heating_event[]   # no heating events by default, append to this vector
     rad_losses::loss_table = loss_table()             # radiative loss rate, default to power law fits in Klimchuk et al 2008
     timespan::Tuple{Float64, Float64} = (0.0, 1e3)    # the time range to solve [s]
-    
-    function Params(L, Q0, events, rad_losses, timespan)
+    beam_events::Vector{beam_event} = beam_event[]    # No beam heating events by default, append to this vector
+
+    function Params(L, Q0, events, rad_losses, timespan, beam_events)
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
             throw(ArgumentError("The background heating rate cannot be negative"))
-        return new(L, Q0, events, rad_losses, timespan)
+        timespan[1] < timespan[2] ||
+            throw(ArgumentError("The timespan must go forward in time!"))
+        return new(L, Q0, events, rad_losses, timespan, beam_events)
     end
 end
 
