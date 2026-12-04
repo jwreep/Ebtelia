@@ -57,6 +57,15 @@ const loss_table_list = Dict(
 )
 Base.convert(::Type{loss_table}, name::Symbol) = loss_table_list[name]
 
+
+struct differential_emission_measure
+    DEM_TR::Vector{Float64}
+    DEM_corona::Vector{Float64}
+    DEM_total::Vector{Float64}
+    T_bins::Vector{Float64}
+end
+
+
 Base.@kwdef struct Params
     L::Float64 = 5e9                                  # Loop HALF-length [cm]
     Q0::Float64 = 1e-5                                # Loop-averaged background heating rate [erg/s/cm^3]

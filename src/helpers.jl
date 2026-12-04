@@ -119,17 +119,61 @@ function calculate_velocity(u, params)
     return -2 * (F_0 + R_TR) / (5 * P)
 end
 
-
 """
     calculate_DEM(u, params)
 """
-function calculate_DEM(u, params)
+function calculate_DEM(u, params; T_bins=range(4, 8.5; step=0.01))
+    if !isempty(params.beam_events)
+        @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
+    end
     
     P, n, T = u
     
-    T_a = T / c2
-    
     total_coronal_DEM = 2 * params.L * n^2
+    DEM_corona = zeros(Float64, length(T_bins))
+    T_max = log10(T / c2)
+    T_min = T_max + log10(0.74)
+    
+    dlogT = step(T_bins)
+    in_range = @. (T_bins >= T_min) & (T_bins <= T_max)
+    dT = @. 10^T_bins * log(10) * dlogT     # bin width in K
+    DEM_corona[in_range] .= total_coronal_DEM / sum(dT[in_range])
+    
+    # radiation:
+    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses)
+
+    # thermal conduction:
+    F_0 = thermal_conduction(T, n, params)
+
+    DEM_TR = zeros(Float64, length(T_bins))
+    b = c2 * (F_0 + R_TR) / (c3 * T)
+    for (i, T_bin) in enumerate(T_bins)
+        T_bin > T_max && break
+        
+        temperature = 10^T_bin
+    
+        a = kappa0 * temperature * sqrt(temperature)
+        
+        density_squared = (P/(2*k_B*temperature))^2
+        c = -density_squared * emissivity(temperature; rad_losses = params.rad_losses)
+        
+        discriminant = b^2 - 4*a*c
+        if discriminant < 0
+            continue
+        end
+        
+        dTds1 = (-b + sqrt(discriminant))/(2*a)
+        dTds2 = (-b - sqrt(discriminant))/(2*a)
+        dTds = max(dTds1, dTds2)
+        
+        if dTds <= 0
+            continue
+        end
+        
+        DEM_TR[i] = density_squared / dTds
+    end
+    
+    return differential_emission_measure(DEM_TR, DEM_corona, DEM_TR .+ DEM_corona, collect(T_bins))
     
 end
 
