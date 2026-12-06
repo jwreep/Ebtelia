@@ -36,9 +36,15 @@ Calculates the thermal conduction term for a given temperature, density, and loo
 """
 function thermal_conduction(temperature, density, params)
     F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / params.L
-    kT = k_B * temperature  # just silly optimizing 
-    F_s = -1.5*beta*density*kT*sqrt(kT/m_e)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
-    return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
+    if params.conduction == :classical
+        return F_c
+    elseif params.conduction == :saturated
+        kT = k_B * temperature  # just silly optimizing 
+        F_s = -1.5*beta*density*kT*sqrt(kT/m_e)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
+        return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
+    else
+        error("unhandled conduction model :$(params.conduction)")
+    end    
 end
 
 

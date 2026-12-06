@@ -73,15 +73,18 @@ Base.@kwdef struct Params
     rad_losses::loss_table = loss_table()             # radiative loss rate, default to power law fits in Klimchuk et al 2008
     timespan::Tuple{Float64, Float64} = (0.0, 1e3)    # the time range to solve [s]
     beam_events::Vector{beam_event} = beam_event[]    # No beam heating events by default, append to this vector
+    conduction::Symbol = :saturated                   # What method of thermal conduction to use in calculations
 
-    function Params(L, Q0, events, rad_losses, timespan, beam_events)
+    function Params(L, Q0, events, rad_losses, timespan, beam_events, conduction)
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
             throw(ArgumentError("The background heating rate cannot be negative"))
         timespan[1] < timespan[2] ||
             throw(ArgumentError("The timespan must go forward in time!"))
-        return new(L, Q0, events, rad_losses, timespan, beam_events)
+        conduction in (:classical, :saturated) ||
+            throw(ArgumentError("The conduction calculation must be either :saturated or :classical"))
+        return new(L, Q0, events, rad_losses, timespan, beam_events, conduction)
     end
 end
 
