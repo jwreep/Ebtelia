@@ -103,3 +103,23 @@ function velocity(solution, parameters)
 end
 
 
+"""
+    calculate_initial_conditions(parameters; max_iterations=100)
+    
+Calculates the initial conditions.
+
+TODO: currently using constant c1, so iterating does nothing.
+"""
+function calculate_initial_conditions(params; max_iterations=100)
+    
+    T_guess = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
+    n_guess = sqrt( params.Q0 / ( (1+c1) * emissivity(T_guess) ) )
+    
+    # TODO: update c1.  Iterating does nothing with a constant c1
+    #for iteration in 1:max_iterations
+    #    break
+    #end
+    
+    return T_guess, n_guess
+    
+end

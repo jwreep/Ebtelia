@@ -12,9 +12,11 @@ include("parameters.jl")
 include("physics.jl")
 include("plotting.jl")
 
-function run_ebtel(T0, n0; p=Params(), dt=10.0)
+function run_ebtel(p; dt=10.0)
     dt > 0 || 
         throw(ArgumentError("dt must be positive"))
+    
+    T0, n0 = calculate_initial_conditions(p)
     
     u0 = initial_state(T0, n0)
     prob = ODEProblem(ebtel_equations!, u0, p.timespan, p)
