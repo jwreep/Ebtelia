@@ -111,7 +111,7 @@ function calculate_velocity(u, params)
     P, n, T = u
     
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses)
+    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
 
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
@@ -120,9 +120,9 @@ function calculate_velocity(u, params)
 end
 
 """
-    calculate_DEM(u, params)
+    calculate_DEM_at_time(u, params)
 """
-function calculate_DEM(u, params; T_bins=range(4, 8.5; step=0.01))
+function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01))
     if !isempty(params.beam_events)
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
@@ -133,6 +133,7 @@ function calculate_DEM(u, params; T_bins=range(4, 8.5; step=0.01))
     DEM_corona = zeros(Float64, length(T_bins))
     T_max = log10(T / c2)
     T_min = T_max + log10(0.74)
+    T_max_TR = log10(c3 * T / c2)
     
     dlogT = step(T_bins)
     in_range = @. (T_bins >= T_min) & (T_bins <= T_max)
@@ -140,7 +141,7 @@ function calculate_DEM(u, params; T_bins=range(4, 8.5; step=0.01))
     DEM_corona[in_range] .= total_coronal_DEM / sum(dT[in_range])
     
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses)
+    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
 
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
@@ -148,7 +149,7 @@ function calculate_DEM(u, params; T_bins=range(4, 8.5; step=0.01))
     DEM_TR = zeros(Float64, length(T_bins))
     b = c2 * (F_0 + R_TR) / (c3 * T)
     for (i, T_bin) in enumerate(T_bins)
-        T_bin > T_max && break
+        T_bin > T_max_TR && break
         
         temperature = 10^T_bin
     
@@ -170,10 +171,43 @@ function calculate_DEM(u, params; T_bins=range(4, 8.5; step=0.01))
             continue
         end
         
-        DEM_TR[i] = density_squared / dTds
+        DEM_TR[i] = 2 * density_squared / dTds
     end
     
-    return differential_emission_measure(DEM_TR, DEM_corona, DEM_TR .+ DEM_corona, collect(T_bins))
+    return DEM_TR, DEM_corona, DEM_TR .+ DEM_corona
+    
+end
+
+
+function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothing)
+    
+    # allow custom timespan for DEM calculation, but default to range in params
+    if isnothing(timespan)
+        timespan = results.params.timespan
+    end
+    
+    total_DEM = zeros(Float64, length(T_bins))
+    DEM_corona = zeros(Float64, length(T_bins))
+    DEM_TR = zeros(Float64, length(T_bins))
+    
+    index = findall(t -> timespan[1] <= t <= timespan[2], results.time)
+    n_steps = length(index)
+    n_steps > 0 ||
+        throw(ArgumentError("Need at least one time to calculate the DEM"))
+        
+    for i in index
+        u = (results.pressure[i], results.density[i], results.temperature[i])
+        TR, corona, TR_plus_corona = calculate_DEM_at_time(u, results.params; T_bins=T_bins)
+        DEM_TR .+= TR
+        DEM_corona .+= corona
+        total_DEM .+= TR_plus_corona
+    end
+    
+    DEM_TR ./= n_steps
+    DEM_corona ./= n_steps
+    total_DEM ./= n_steps
+    
+    return differential_emission_measure(DEM_TR, DEM_corona, total_DEM, collect(T_bins))
     
 end
 
@@ -200,5 +234,5 @@ function create_results_structure(solution, params, dt)
     T = states[3,:]
     v = [calculate_velocity(u, params) for u in states.u]
     
-    return simulation_results(n, T, P, v, collect(t), solution, params)
+    return simulation_results(n, T, P, v, collect(t), solution, params, dt)
 end

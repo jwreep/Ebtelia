@@ -96,5 +96,6 @@ struct simulation_results
     time::Vector{Float64}
     solution                # the raw solution to the ODE
     params::Params          # the params configuration used to solve
+    dt::Float64
 end
 

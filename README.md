@@ -22,3 +22,13 @@ sim = run_ebtel(p; dt=1);
 plot_sim(sim)
 ```
 
+To reproduce Figure 2,
+```julia
+using Ebtelia
+event = heating_event(1.5e-3, 0, 500, 250, 250);
+p = Params(L=7.5e9, Q0=1e-6, events=[event], timespan=(0,1e4), conduction=:classical);
+sim = run_ebtel(p; dt=1);
+DEM = calculate_DEM(sim);
+plot_DEM(DEM)
+```
+
