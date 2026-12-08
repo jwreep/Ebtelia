@@ -122,7 +122,7 @@ end
 """
     calculate_DEM_at_time(u, params)
 """
-function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01))
+function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_method=true)
     if !isempty(params.beam_events)
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
@@ -147,31 +147,60 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01))
     F_0 = thermal_conduction(T, n, params)
 
     DEM_TR = zeros(Float64, length(T_bins))
-    b = c2 * (F_0 + R_TR) / (c3 * T)
-    for (i, T_bin) in enumerate(T_bins)
-        T_bin > T_max_TR && break
-        
-        temperature = 10^T_bin
     
-        a = kappa0 * temperature * sqrt(temperature)
+    if new_method
+        b = c2 * (F_0 + R_TR) / (c3 * T)
+        for (i, T_bin) in enumerate(T_bins)
+            T_bin > T_max_TR && break
+            temperature = 10^T_bin
         
-        density_squared = (P/(2*k_B*temperature))^2
-        c = -density_squared * emissivity(temperature; rad_losses = params.rad_losses)
-        
-        discriminant = b^2 - 4*a*c
-        if discriminant < 0
-            continue
+            a = kappa0 * temperature * sqrt(temperature)
+            
+            density_squared = (P/(2*k_B*temperature))^2
+            c = -density_squared * emissivity(temperature; rad_losses = params.rad_losses)
+            
+            discriminant = b^2 - 4*a*c
+            if discriminant < 0
+                continue
+            end
+            
+            dTds1 = (-b + sqrt(discriminant))/(2*a)
+            dTds2 = (-b - sqrt(discriminant))/(2*a)
+            dTds = max(dTds1, dTds2)
+            
+            if dTds <= 0
+                continue
+            end
+            
+            DEM_TR[i] = 2 * density_squared / dTds
         end
-        
-        dTds1 = (-b + sqrt(discriminant))/(2*a)
-        dTds2 = (-b - sqrt(discriminant))/(2*a)
-        dTds = max(dTds1, dTds2)
-        
-        if dTds <= 0
-            continue
+    else
+        J_0 = (c2*(1-gamma))/(2*c3*gamma*k_B*T)*(F_0 + R_TR)
+        for (i, T_bin) in enumerate(T_bins)
+            T_bin > T_max_TR && break
+            temperature = 10^T_bin
+            
+            # the "strong evaporation" case
+            DEM_ev = ((gamma-1)*kappa0 * P^2)/(8*gamma*k_B^3*J_0*sqrt(temperature))
+            
+            Lambda = emissivity(temperature; rad_losses = params.rad_losses)
+            if Lambda <=0
+                continue
+            end
+            
+            # the "strong condensation" case
+            DEM_con = -(2.0*gamma*k_B*J_0)/((gamma-1)*Lambda)
+            
+            # static equilibrium
+            DEM_se = sqrt(kappa0/(14*sqrt(temperature)*Lambda)) * P / k_B
+            
+            if abs(F_0 + R_TR) < 1e-9 * (abs(F_0) + R_TR) # potential division by 0 issues...
+                DEM_TR[i] = DEM_se
+            else
+                DEM_TR[i] = 2.0*(F_0*DEM_ev - (F_0*R_TR)/(F_0+R_TR)*DEM_se + R_TR*DEM_con) / (F_0 + R_TR - (F_0*R_TR)/(F_0+R_TR) )
+            end
+            
         end
-        
-        DEM_TR[i] = 2 * density_squared / dTds
     end
     
     return DEM_TR, DEM_corona, DEM_TR .+ DEM_corona
@@ -179,7 +208,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01))
 end
 
 
-function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothing)
+function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothing, new_method=true)
     
     # allow custom timespan for DEM calculation, but default to range in params
     if isnothing(timespan)
@@ -197,7 +226,7 @@ function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothin
         
     for i in index
         u = (results.pressure[i], results.density[i], results.temperature[i])
-        TR, corona, TR_plus_corona = calculate_DEM_at_time(u, results.params; T_bins=T_bins)
+        TR, corona, TR_plus_corona = calculate_DEM_at_time(u, results.params; T_bins=T_bins, new_method=new_method)
         DEM_TR .+= TR
         DEM_corona .+= corona
         total_DEM .+= TR_plus_corona
