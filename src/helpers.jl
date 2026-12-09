@@ -108,6 +108,8 @@ A helper function to calculate the velocity at a given time.
 """
 function calculate_velocity(u, params)
     
+    (; c1) = params.version
+    
     P, n, T = u
     
     # radiation:
@@ -116,7 +118,7 @@ function calculate_velocity(u, params)
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
     
-    return -2 * (F_0 + R_TR) / (5 * P)
+    return ((1-gamma)/gamma) * (F_0 + R_TR) / P
 end
 
 """
@@ -126,6 +128,8 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
     if !isempty(params.beam_events)
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
+    
+    (; c1, c2, c3, kappa0) = params.version
     
     P, n, T = u
     

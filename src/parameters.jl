@@ -66,26 +66,66 @@ struct differential_emission_measure
 end
 
 
-Base.@kwdef struct Params
-    L::Float64 = 5e9                                  # Loop HALF-length [cm]
-    Q0::Float64 = 1e-5                                # Loop-averaged background heating rate [erg/s/cm^3]
-    events::Vector{heating_event} = heating_event[]   # no heating events by default, append to this vector
-    rad_losses::loss_table = loss_table()             # radiative loss rate, default to power law fits in Klimchuk et al 2008
-    timespan::Tuple{Float64, Float64} = (0.0, 1e3)    # the time range to solve [s]
-    beam_events::Vector{beam_event} = beam_event[]    # No beam heating events by default, append to this vector
-    conduction::Symbol = :saturated                   # What method of thermal conduction to use in calculations
+abstract type ebtel_version end
 
-    function Params(L, Q0, events, rad_losses, timespan, beam_events, conduction)
+Base.@kwdef struct ebtel1 <: ebtel_version
+    c1::Float64 = E1_c1               # the ratio of radiative losses in the corona to those in the TR
+    c2::Float64 = E1_c2               # the ratio of average temperature to apex temperature
+    c3::Float64 = E1_c3               # the ratio of coronal base temperature to apex temperature
+    kappa0::Float64 = E1_kappa0       # the Spitzer-Harm thermal conduction coefficient
+    beta::Float64 = E1_beta           # thermal flux limiting coefficient
+end
+
+Base.@kwdef struct ebtel2 <: ebtel_version
+    c1::Float64 = E2_c1               # the ratio of radiative losses in the corona to those in the TR
+    c2::Float64 = E2_c2               # the ratio of average temperature to apex temperature
+    c3::Float64 = E2_c3               # the ratio of coronal base temperature to apex temperature
+    kappa0::Float64 = E2_kappa0       # the Spitzer-Harm thermal conduction coefficient
+    beta::Float64 = E2_beta           # thermal flux limiting coefficient
+end
+
+const ebtel_version_list = Dict(
+    :ebtel1 => ebtel1(),
+    :ebtel2 => ebtel2(),
+)
+function Base.convert(::Type{ebtel_version}, name::Symbol)
+    haskey(ebtel_version_list, name) ||
+        throw(ArgumentError("Unknown EBTEL version :$name, choose from $(collect(keys(ebtel_version_list)))"))
+    return ebtel_version_list[name]
+end
+
+
+Base.@kwdef struct Params
+    L::Float64 = 5e9                                      # Loop HALF-length [cm]
+    Q0::Float64 = 1e-5                                    # Loop-averaged background heating rate [erg/s/cm^3]
+    events::Vector{heating_event} = heating_event[]       # no heating events by default, append to this vector
+    rad_losses::loss_table = loss_table()                 # radiative loss rate, default to power law fits in Klimchuk et al 2008
+    timespan::Tuple{Float64, Float64} = (0.0, 1e3)        # the time range to solve [s]
+    beam_events::Vector{beam_event} = beam_event[]        # No beam heating events by default, append to this vector
+    conduction::Symbol = :saturated                       # What method of thermal conduction to use in calculations
+    version::ebtel_version = ebtel1()                     # What version of EBTEL to use
+
+    function Params(L, Q0, events, rad_losses, timespan, beam_events, conduction, version,)
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
             throw(ArgumentError("The background heating rate cannot be negative"))
         timespan[1] < timespan[2] ||
             throw(ArgumentError("The timespan must go forward in time!"))
-        conduction in (:classical, :saturated) ||
+        conduction in (:classical, :saturated,) ||
             throw(ArgumentError("The conduction calculation must be either :saturated or :classical"))
-        return new(L, Q0, events, rad_losses, timespan, beam_events, conduction)
+        return new(L, Q0, events, rad_losses, timespan, beam_events, conduction, version, )
     end
+end
+
+function Base.show(io::IO, ::MIME"text/plain", p::Params)
+    println(io, "The simulation parameters:")
+    println(io, "  version:     ", nameof(typeof(p.version)))
+    println(io, "  Loop length: ", p.L/1e8, " Mm")
+    # TODO Fill this out
+end
+function Base.show(io::IO, p::Params)
+    println(io, "Params(version=", nameof(typeof(p.version)), ", L=", p.L, ", ", length(p.events), " events)")
 end
 
 struct simulation_results

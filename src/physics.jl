@@ -35,6 +35,8 @@ end
 Calculates the thermal conduction term for a given temperature, density, and loop length.
 """
 function thermal_conduction(temperature, density, params)
+    (; c2, kappa0, beta) = params.version
+
     F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / params.L
     if params.conduction == :classical
         return F_c
@@ -60,6 +62,8 @@ function ebtel_equations!(du, u, p, t)
     # u[1] -> average coronal pressure
     # u[2] -> average coronal number density
     # u[3] -> average coronal temperature
+    
+    (; c1, c2, c3, kappa0, beta) = p.version
     
     # radiation:
     R_c = u[2]^2 * emissivity(u[3]; rad_losses = p.rad_losses)
@@ -111,6 +115,8 @@ Calculates the initial conditions.
 TODO: currently using constant c1, so iterating does nothing.
 """
 function calculate_initial_conditions(params; max_iterations=100)
+
+    (; c1, c2, kappa0, beta) = params.version
     
     T_guess = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
     n_guess = sqrt( params.Q0 / ( (1+c1) * emissivity(T_guess) ) )
