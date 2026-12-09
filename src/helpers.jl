@@ -175,28 +175,33 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
             DEM_TR[i] = 2 * density_squared / dTds
         end
     else
+        
         J_0 = (c2*(1-gamma))/(2*c3*gamma*k_B*T)*(F_0 + R_TR)
+        
+        in_equilibrium = abs(F_0 + R_TR) < 1e-9 * (abs(F_0) + R_TR)
+        
         for (i, T_bin) in enumerate(T_bins)
             T_bin > T_max_TR && break
             temperature = 10^T_bin
             
-            # the "strong evaporation" case
-            DEM_ev = ((gamma-1)*kappa0 * P^2)/(8*gamma*k_B^3*J_0*sqrt(temperature))
             
-            Lambda = emissivity(temperature; rad_losses = params.rad_losses)
-            if Lambda <=0
+            Λ = emissivity(temperature; rad_losses = params.rad_losses)
+            if Λ <= 0
                 continue
             end
             
-            # the "strong condensation" case
-            DEM_con = -(2.0*gamma*k_B*J_0)/((gamma-1)*Lambda)
-            
             # static equilibrium
-            DEM_se = sqrt(kappa0/(14*sqrt(temperature)*Lambda)) * P / k_B
-            
-            if abs(F_0 + R_TR) < 1e-9 * (abs(F_0) + R_TR) # potential division by 0 issues...
+            DEM_se = sqrt(kappa0/(14*sqrt(temperature)*Λ)) * P / k_B
+
+            if in_equilibrium
                 DEM_TR[i] = DEM_se
             else
+                # the "strong condensation" case
+                DEM_con = -(2.0*gamma*k_B*J_0)/((gamma-1)*Λ)
+            
+                # the "strong evaporation" case
+                DEM_ev = ((gamma-1)*kappa0 * P^2)/(8*gamma*k_B^3*J_0*sqrt(temperature))
+
                 DEM_TR[i] = 2.0*(F_0*DEM_ev - (F_0*R_TR)/(F_0+R_TR)*DEM_se + R_TR*DEM_con) / (F_0 + R_TR - (F_0*R_TR)/(F_0+R_TR) )
             end
             
