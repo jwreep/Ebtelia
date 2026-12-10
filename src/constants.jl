@@ -1,8 +1,13 @@
-using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass
+using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass, ProtonMass, NewtonianConstantOfGravitation
 
 # Basic physics constants:
 const k_B = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
+const m_p = ustrip(u"g", ProtonMass)
+const G = ustrip(u"cm^3/g/s^2", NewtonianConstantOfGravitation)
+const M_sun = 1.988416e33
+const R_sun = 6.957e10
+const g_sun = G * M_sun / R_sun^2
 const gamma = 5/3   # the adiabatic index = 5/3 for ideal gas
 
 # Conversions:

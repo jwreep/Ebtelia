@@ -108,9 +108,8 @@ A helper function to calculate the velocity at a given time.
 """
 function calculate_velocity(u, params)
     
-    (; c1) = params.version
-    
     P, n, T = u
+    c1 = calculate_c1(params.version, params, T, n)
     
     # radiation:
     R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
@@ -129,9 +128,10 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
     
-    (; c1, c2, c3, kappa0) = params.version
+    (; c2, c3, kappa0) = params.version
     
     P, n, T = u
+    c1 = calculate_c1(params.version, params, T, n)
     
     total_coronal_DEM = 2 * params.L * n^2
     DEM_corona = zeros(Float64, length(T_bins))
@@ -274,3 +274,5 @@ function create_results_structure(solution, params, dt)
     
     return simulation_results(n, T, P, v, collect(t), solution, params, dt)
 end
+
+

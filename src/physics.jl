@@ -63,7 +63,8 @@ function ebtel_equations!(du, u, p, t)
     # u[2] -> average coronal number density
     # u[3] -> average coronal temperature
     
-    (; c1, c2, c3, kappa0, beta) = p.version
+    (; c2, c3, kappa0, beta) = p.version
+    c1 = calculate_c1(p.version, p, u[3], u[2])
     
     # radiation:
     R_c = u[2]^2 * emissivity(u[3]; rad_losses = p.rad_losses)
@@ -116,16 +117,42 @@ TODO: currently using constant c1, so iterating does nothing.
 """
 function calculate_initial_conditions(params; max_iterations=100)
 
-    (; c1, c2, kappa0, beta) = params.version
+    (; c1, c2, kappa0) = params.version
     
-    T_guess = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
-    n_guess = sqrt( params.Q0 / ( (1+c1) * emissivity(T_guess) ) )
+    T_0 = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
+    n_0 = sqrt( params.Q0 / ( (1+c1) * emissivity(T_0; rad_losses = params.rad_losses) ) )
+    for _ in 1:max_iterations
+        c1 = calculate_c1(params.version, params, T_0, n_0)
+        T_new = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
+        n_new = sqrt( params.Q0 / ( (1+c1) * emissivity(T_new; rad_losses = params.rad_losses) ) )
+        
+        if isapprox(T_new, T_0, rtol=1e-4)
+            T_0 = T_new
+            n_0 = n_new
+            break
+        end
+        
+        T_0 = T_new
+        n_0 = n_new
+    end
     
-    # TODO: update c1.  Iterating does nothing with a constant c1
-    #for iteration in 1:max_iterations
-    #    break
-    #end
+    return T_0, n_0
     
-    return T_guess, n_guess
+end
+
+"""
+    calculate_scale_height(temperature)
     
+Calculates the gravitational scale height of a coronal loop at a given temperature.
+"""
+function calculate_scale_height(temperature)
+    return (2*k_B*temperature)/(m_p*g_sun)
+end
+
+
+function calculate_c1(version::ebtel1, params, T, n)
+    return version.c1
+end
+function calculate_c1(version::ebtel2, params, T, n)
+    return version.c1
 end
