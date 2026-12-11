@@ -54,9 +54,10 @@ end
 const loss_table_list = Dict(
     :K08 => loss_table(K08_coeff, K08_power, K08_bounds),
     :RTV => loss_table(RTV_coeff, RTV_power, RTV_bounds),
+    :simple => loss_table(simple_coeff, simple_power, simple_bounds),
 )
 Base.convert(::Type{loss_table}, name::Symbol) = loss_table_list[name]
-
+const simple = loss_table_list[:simple]
 
 struct differential_emission_measure
     DEM_TR::Vector{Float64}

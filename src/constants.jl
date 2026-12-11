@@ -18,13 +18,18 @@ const keV_to_erg = ustrip(u"erg",1u"keV")
 # The coefficients, power indices, and temperature bounds in Klimchuk et al 2008 (K08)
 # used in the calculation of the emissivity
 const K08_coeff = [0.0, 1.0909e-31, 8.8669e-17, 1.8957e-22, 3.5300e-13, 3.4629e-25, 5.4883e-16, 1.96e-27]
-const K08_power = [0.0, 2, -1, 0.0, -1.5, 1.0/3.0, -1, 0.5]
+const K08_power = [0.0, 2, -1, 0.0, -1.5, 1/3, -1, 0.5]
 const K08_bounds = [4.0, 4.97, 5.67, 6.18, 6.55, 6.90, 7.63]
 
 # The  coefficients, power indices, and temperature bounds in Rosner et al 1978 (RTV)
 const RTV_coeff = [0.0, 1.4125e-22, 1.0e-31, 6.3096e-22, 3.9811e-11, 1.1482e-22, 1.8621e-18]
-const RTV_power = [0.0, 0.0, 2, 0.0, -2, 0, -2.0/3.0]
+const RTV_power = [0.0, 0.0, 2, 0.0, -2, 0, -2/3]
 const RTV_bounds = [4.3, 4.6, 4.9, 5.4, 5.75, 6.3]
+
+# The coefficients used for the "simple" power law fit to derive c1 in versions ≥ 2 
+const simple_coeff = [1.1e-31, 1.95e-18]
+const simple_power = [2, -2/3]
+const simple_bounds = [4.97]
 
 # Other constants used in the code
 

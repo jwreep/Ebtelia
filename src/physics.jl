@@ -112,8 +112,6 @@ end
     calculate_initial_conditions(parameters; max_iterations=100)
     
 Calculates the initial conditions.
-
-TODO: currently using constant c1, so iterating does nothing.
 """
 function calculate_initial_conditions(params; max_iterations=100)
 
@@ -154,5 +152,27 @@ function calculate_c1(version::ebtel1, params, T, n)
     return version.c1
 end
 function calculate_c1(version::ebtel2, params, T, n)
-    return version.c1
+    
+    (; c2, kappa0) = params.version
+    
+    λ = calculate_scale_height(T)
+    gravity_factor = exp( (4*params.L*sin(π/5) ) / (π * λ) )
+    
+    Λ = emissivity(T; rad_losses = params.rad_losses)
+    Λ_ratio = emissivity(T; rad_losses=simple) / Λ
+    
+    c1_eq = 2 * gravity_factor * Λ_ratio
+    c1_rad = 0.6 * gravity_factor * Λ_ratio
+    
+    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) / (7 * c1_eq * params.L^2 * Λ)
+    n_squared_ratio = n^2 / n_eq_squared
+    
+    if( n_squared_ratio >= 1 )
+        return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
+    elseif( n_squared_ratio < 1 )
+        return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
+    else
+        return version.c1
+    end
+    
 end
