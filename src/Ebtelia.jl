@@ -7,8 +7,8 @@ using Unitful
 export Params, run_ebtel, heating_event, plot_sim, calculate_DEM, plot_DEM
 
 include("constants.jl")
-include("helpers.jl")
 include("parameters.jl")
+include("helpers.jl")
 include("physics.jl")
 include("plotting.jl")
 

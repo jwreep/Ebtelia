@@ -37,12 +37,12 @@ const simple_bounds = [4.97]
 const E1_c1 = 4.0       # c1, the ratio of radiative losses in the corona to those in the TR
 const E1_c2 = 0.87      # c2, the ratio of average temperature to apex temperature
 const E1_c3 = 0.5       # c3, the ratio of coronal base temperature to apex temperature
-const E1_kappa0 = 1e-6  # the Spitzer-Harm thermal conduction coefficient, held at 1e-6 by K08
-const E1_beta = 1/6     # thermal flux limiting coefficient, set to 1/6 by K08
+const E1_kappa0 = 1e-6  # the Spitzer-Harm thermal conduction coefficient
+const E1_beta = 1/6     # thermal flux limiting coefficient
 
 # The EBTEL version 2 constants defined in Cargill et al 2012a, held fixed:
 const E2_c1 = 2.0          # c1, the ratio of radiative losses in the corona to those in the TR
 const E2_c2 = 0.89         # c2, the ratio of average temperature to apex temperature
 const E2_c3 = 0.6          # c3, the ratio of coronal base temperature to apex temperature
-const E2_kappa0 = 8.12e-7  # the Spitzer-Harm thermal conduction coefficient, held at 1e-6 by K08
-const E2_beta = 1/6        # thermal flux limiting coefficient, set to 1/6 by K08
+const E2_kappa0 = 8.12e-7  # the Spitzer-Harm thermal conduction coefficient
+const E2_beta = 1/6        # thermal flux limiting coefficient

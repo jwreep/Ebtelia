@@ -120,6 +120,42 @@ function calculate_velocity(u, params)
     return ((1-gamma)/gamma) * (F_0 + R_TR) / P
 end
 
+
+function calculate_apex_temperature(u, params)
+    _, _, T = u
+    (; c2) = params.version
+    
+    return (T/c2)
+end
+
+function calculate_apex_density(version::ebtel1, u, params)
+    _, n, _ = u
+    (; c2) = params.version
+    
+    return (n*c2)
+end
+function calculate_apex_density(version::ebtel2, u, params)
+    _, n, T = u
+    (; c2) = params.version
+    
+    λ = calculate_scale_height(T)
+    
+    return (n*c2*exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
+end
+
+function calculate_apex_pressure(version::ebtel1, u, params)
+    P, _, _ = u
+    return P 
+end
+function calculate_apex_pressure(version::ebtel2, u, params)
+    P, _, T = u
+    
+    λ = calculate_scale_height(T)
+    
+    return (P * exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
+end
+
+
 """
     calculate_DEM_at_time(u, params)
 """
@@ -271,8 +307,24 @@ function create_results_structure(solution, params, dt)
     n = states[2,:]
     T = states[3,:]
     v = [calculate_velocity(u, params) for u in states.u]
+    n_a = [calculate_apex_density(params.version, u, params) for u in states.u]
+    T_a = [calculate_apex_temperature(u, params) for u in states.u]
+    P_a = [calculate_apex_pressure(params.version, u, params) for u in states.u]
     
-    return simulation_results(n, T, P, v, collect(t), solution, params, dt)
+    
+    return simulation_results(
+        density = n, 
+        temperature = T, 
+        pressure = P, 
+        velocity = v, 
+        apex_density = n_a, 
+        apex_temperature = T_a, 
+        apex_pressure = P_a, 
+        time = collect(t), 
+        solution = solution, 
+        params = params, 
+        dt = dt,
+    )
 end
 
 

@@ -129,11 +129,14 @@ function Base.show(io::IO, p::Params)
     println(io, "Params(version=", nameof(typeof(p.version)), ", L=", p.L, ", ", length(p.events), " events)")
 end
 
-struct simulation_results
+Base.@kwdef struct simulation_results
     density::Vector{Float64}
     temperature::Vector{Float64}
     pressure::Vector{Float64}
     velocity::Vector{Float64}
+    apex_density::Vector{Float64}
+    apex_temperature::Vector{Float64}
+    apex_pressure::Vector{Float64}
     time::Vector{Float64}
     solution                # the raw solution to the ODE
     params::Params          # the params configuration used to solve
