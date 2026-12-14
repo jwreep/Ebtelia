@@ -144,7 +144,7 @@ end
 Calculates the gravitational scale height of a coronal loop at a given temperature.
 """
 function calculate_scale_height(temperature)
-    return (2*k_B*temperature)/(m_p*g_sun)
+    return (2*k_B*temperature)/(average_mass*m_p*g_sun)
 end
 
 
@@ -179,6 +179,8 @@ function calculate_c1(version::ebtel2, params, T, n)
         return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
     elseif( n_squared_ratio < 1 )
         return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
+    else
+        return version.c1
     end
     
 end

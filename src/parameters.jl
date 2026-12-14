@@ -86,10 +86,19 @@ Base.@kwdef struct ebtel2 <: ebtel_version
     constant_c1::Bool = false         # whether to use a constant c1
 end
 
+Base.@kwdef struct ebtel3 <: ebtel_version
+    c1::Float64 = E3_c1               # the ratio of radiative losses in the corona to those in the TR
+    c2::Float64 = E3_c2               # the ratio of average temperature to apex temperature
+    c3::Float64 = E3_c3               # the ratio of coronal base temperature to apex temperature
+    kappa0::Float64 = E3_kappa0       # the Spitzer-Harm thermal conduction coefficient
+    beta::Float64 = E3_beta           # thermal flux limiting coefficient
+end
+
 const ebtel_version_list = Dict(
     :ebtel1 => ebtel1(),                              # EBTEL-1
     :ebtel2 => ebtel2(),                              # EBTEL-2 using variable c1
     :ebtel2_constant => ebtel2(constant_c1 = true)    # EBTEL-2 using constant c1
+    :ebtel3 => ebtel3()                               # EBTEL-3
 )
 function Base.convert(::Type{ebtel_version}, name::Symbol)
     haskey(ebtel_version_list, name) ||

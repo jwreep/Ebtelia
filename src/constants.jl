@@ -13,6 +13,9 @@ const gamma = 5/3   # the adiabatic index = 5/3 for ideal gas
 # Conversions:
 const keV_to_erg = ustrip(u"erg",1u"keV")
 
+const A_He = 10^(10.914-12)        # The abundance of Helium, following Asplund et al 2021
+const average_mass = 1 + 4*A_He    # The average ion mass (relative to proton mass)
+
 # Radiative loss constants:
 
 # The coefficients, power indices, and temperature bounds in Klimchuk et al 2008 (K08)
@@ -46,3 +49,10 @@ const E2_c2 = 0.89         # c2, the ratio of average temperature to apex temper
 const E2_c3 = 0.6          # c3, the ratio of coronal base temperature to apex temperature
 const E2_kappa0 = 8.12e-7  # the Spitzer-Harm thermal conduction coefficient
 const E2_beta = 1/6        # thermal flux limiting coefficient
+
+# The EBTEL version 3 constants defined in Rajhans et al 2022
+const E3_c1 = 2.0          # c1, the ratio of radiative losses in the corona to those in the TR
+const E3_c2 = 0.9         # c2, the ratio of average temperature to apex temperature
+const E3_c3 = 0.6          # c3, the ratio of coronal base temperature to apex temperature
+const E3_kappa0 = 8.12e-7  # the Spitzer-Harm thermal conduction coefficient
+const E3_beta = 1/6        # thermal flux limiting coefficient
