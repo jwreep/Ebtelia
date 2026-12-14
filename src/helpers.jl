@@ -169,6 +169,12 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
     P, n, T = u
     c1 = calculate_c1(params.version, params, T, n)
     
+    if typeof(params.version) == ebtel2
+        # in version 2 and up, the DEM uses the TR pressure, not the coronal-average pressure
+        # this redefines P -> P_TR
+        P *= calculate_gravity_exp_factor(T, params)
+    end
+    
     total_coronal_DEM = 2 * params.L * n^2
     DEM_corona = zeros(Float64, length(T_bins))
     T_max = log10(T / c2)
@@ -197,6 +203,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
             a = kappa0 * temperature * sqrt(temperature)
             
             density_squared = (P/(2*k_B*temperature))^2
+                        
             c = -density_squared * emissivity(temperature; rad_losses = params.rad_losses)
             
             discriminant = b^2 - 4*a*c
@@ -223,7 +230,6 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
         for (i, T_bin) in enumerate(T_bins)
             T_bin > T_max_TR && break
             temperature = 10^T_bin
-            
             
             Λ = emissivity(temperature; rad_losses = params.rad_losses)
             if Λ <= 0

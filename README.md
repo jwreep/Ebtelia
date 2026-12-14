@@ -1,6 +1,8 @@
 # Ebtelia
 
-An implementation of the 0D EBTEL coronal loop model in Julia.
+An implementation of the 0D EBTEL coronal loop model in Julia.  
+
+The code is currently compatible with EBTEL-1 (Klimchuk et al 2008) or EBTEL-2 (Cargill et al 2012).
 
 ## Installation
 

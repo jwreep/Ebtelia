@@ -148,15 +148,23 @@ function calculate_scale_height(temperature)
 end
 
 
+function calculate_gravity_exp_factor(temperature, params)
+    λ = calculate_scale_height(temperature)
+    return exp( (2*params.L*sin(π/5) ) / (π * λ) )
+end
+
 function calculate_c1(version::ebtel1, params, T, n)
     return version.c1
 end
 function calculate_c1(version::ebtel2, params, T, n)
     
-    (; c2, kappa0) = params.version
+    (; c2, kappa0, constant_c1) = params.version
     
-    λ = calculate_scale_height(T)
-    gravity_factor = exp( (4*params.L*sin(π/5) ) / (π * λ) )
+    if constant_c1
+        return version.c1
+    end
+    
+    gravity_factor = calculate_gravity_exp_factor(T, params)^2
     
     Λ = emissivity(T; rad_losses = params.rad_losses)
     Λ_ratio = emissivity(T; rad_losses=simple) / Λ
@@ -171,8 +179,6 @@ function calculate_c1(version::ebtel2, params, T, n)
         return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
     elseif( n_squared_ratio < 1 )
         return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
-    else
-        return version.c1
     end
     
 end
