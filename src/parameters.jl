@@ -97,8 +97,8 @@ end
 const ebtel_version_list = Dict(
     :ebtel1 => ebtel1(),                              # EBTEL-1
     :ebtel2 => ebtel2(),                              # EBTEL-2 using variable c1
-    :ebtel2_constant => ebtel2(constant_c1 = true)    # EBTEL-2 using constant c1
-    :ebtel3 => ebtel3()                               # EBTEL-3
+    :ebtel2_constant => ebtel2(constant_c1 = true),   # EBTEL-2 using constant c1
+    :ebtel3 => ebtel3(),                              # EBTEL-3
 )
 function Base.convert(::Type{ebtel_version}, name::Symbol)
     haskey(ebtel_version_list, name) ||
