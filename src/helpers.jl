@@ -9,13 +9,14 @@ end
 
 
 """
-    initial_state(temperature, density)
+    initial_state(temperature, density, params)
     
 Creates a vector of [pressure, density, temperature] using the ideal gas law. 
 
 Used in the setup of a simulation, and not meant to be user-facing.
 """
-function initial_state(temperature, density)
+function initial_state(temperature, density, params)
+    (; k_B) = params.version
     pressure = 2 * k_B * density * temperature
     return [pressure, density, temperature]
 end
@@ -138,7 +139,7 @@ function calculate_apex_density(version::ebtel2, u, params)
     _, n, T = u
     (; c2) = params.version
     
-    λ = calculate_scale_height(T)
+    λ = calculate_scale_height(T, params)
     
     return (n*c2*exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
@@ -150,7 +151,7 @@ end
 function calculate_apex_pressure(version::ebtel2, u, params)
     P, _, T = u
     
-    λ = calculate_scale_height(T)
+    λ = calculate_scale_height(T, params)
     
     return (P * exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
@@ -164,7 +165,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
     
-    (; c2, c3, kappa0) = params.version
+    (; c2, c3, kappa0, k_B) = params.version
     
     P, n, T = u
     c1 = calculate_c1(params.version, params, T, n)

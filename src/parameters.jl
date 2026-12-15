@@ -75,6 +75,8 @@ Base.@kwdef struct ebtel1 <: ebtel_version
     c3::Float64 = E1_c3               # the ratio of coronal base temperature to apex temperature
     kappa0::Float64 = E1_kappa0       # the Spitzer-Harm thermal conduction coefficient
     beta::Float64 = E1_beta           # thermal flux limiting coefficient
+    A_He::Float64 = E1_A_He           # Helium abundance
+    k_B::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He)) * k_B_physical
 end
 
 Base.@kwdef struct ebtel2 <: ebtel_version
@@ -83,7 +85,9 @@ Base.@kwdef struct ebtel2 <: ebtel_version
     c3::Float64 = E2_c3               # the ratio of coronal base temperature to apex temperature
     kappa0::Float64 = E2_kappa0       # the Spitzer-Harm thermal conduction coefficient
     beta::Float64 = E2_beta           # thermal flux limiting coefficient
+    A_He::Float64 = E2_A_He           # Helium abundance
     constant_c1::Bool = false         # whether to use a constant c1
+    k_B::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He)) * k_B_physical
 end
 
 Base.@kwdef struct ebtel3 <: ebtel_version
@@ -92,13 +96,17 @@ Base.@kwdef struct ebtel3 <: ebtel_version
     c3::Float64 = E3_c3               # the ratio of coronal base temperature to apex temperature
     kappa0::Float64 = E3_kappa0       # the Spitzer-Harm thermal conduction coefficient
     beta::Float64 = E3_beta           # thermal flux limiting coefficient
+    A_He::Float64 = E3_A_He           # Helium abundance
+    constant_c1::Bool = false         # whether to use a constant c1
+    k_B::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He)) * k_B_physical
 end
 
 const ebtel_version_list = Dict(
     :ebtel1 => ebtel1(),                              # EBTEL-1
     :ebtel2 => ebtel2(),                              # EBTEL-2 using variable c1
     :ebtel2_constant => ebtel2(constant_c1 = true),   # EBTEL-2 using constant c1
-    :ebtel3 => ebtel3(),                              # EBTEL-3
+    :ebtel3 => ebtel3(),                              # EBTEL-3 using variable c1
+    :ebtel3_constant => ebtel3(constant_c1 = true),   # EBTEL-3 using constant c1
 )
 function Base.convert(::Type{ebtel_version}, name::Symbol)
     haskey(ebtel_version_list, name) ||

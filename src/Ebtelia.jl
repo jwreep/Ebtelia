@@ -18,7 +18,7 @@ function run_ebtel(p; dt=10.0)
     
     T0, n0 = calculate_initial_conditions(p)
     
-    u0 = initial_state(T0, n0)
+    u0 = initial_state(T0, n0, p)
     prob = ODEProblem(ebtel_equations!, u0, p.timespan, p)
     
     solution = solve(prob, Tsit5(); reltol=1e-8, abstol=1e-8,

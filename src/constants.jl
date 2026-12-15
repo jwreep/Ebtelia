@@ -1,7 +1,7 @@
 using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass, ProtonMass, NewtonianConstantOfGravitation
 
 # Basic physics constants:
-const k_B = ustrip(u"erg/K", BoltzmannConstant)
+const k_B_physical = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
 const m_p = ustrip(u"g", ProtonMass)
 const G = ustrip(u"cm^3/g/s^2", NewtonianConstantOfGravitation)
@@ -12,9 +12,6 @@ const gamma = 5/3   # the adiabatic index = 5/3 for ideal gas
 
 # Conversions:
 const keV_to_erg = ustrip(u"erg",1u"keV")
-
-const A_He = 10^(10.914-12)        # The abundance of Helium, following Asplund et al 2021
-const average_mass = 1 + 4*A_He    # The average ion mass (relative to proton mass)
 
 # Radiative loss constants:
 
@@ -42,17 +39,21 @@ const E1_c2 = 0.87      # c2, the ratio of average temperature to apex temperatu
 const E1_c3 = 0.5       # c3, the ratio of coronal base temperature to apex temperature
 const E1_kappa0 = 1e-6  # the Spitzer-Harm thermal conduction coefficient
 const E1_beta = 1/6     # thermal flux limiting coefficient
+const E1_A_He = 0       # helium abundance (n_He / n_H), set to 0 in K08
 
 # The EBTEL version 2 constants defined in Cargill et al 2012a, held fixed:
-const E2_c1 = 2.0          # c1, the ratio of radiative losses in the corona to those in the TR
-const E2_c2 = 0.89         # c2, the ratio of average temperature to apex temperature
-const E2_c3 = 0.6          # c3, the ratio of coronal base temperature to apex temperature
-const E2_kappa0 = 8.12e-7  # the Spitzer-Harm thermal conduction coefficient
-const E2_beta = 1/6        # thermal flux limiting coefficient
+const E2_c1 = 2.0               # c1, the ratio of radiative losses in the corona to those in the TR
+const E2_c2 = 0.89              # c2, the ratio of average temperature to apex temperature
+const E2_c3 = 0.6               # c3, the ratio of coronal base temperature to apex temperature
+const E2_kappa0 = 8.12e-7       # the Spitzer-Harm thermal conduction coefficient
+const E2_beta = 1/6             # thermal flux limiting coefficient
+const E2_A_He = 10^(10.914-12)  # helium abundance (n_He / n_H), using Asplund et al 2021
 
 # The EBTEL version 3 constants defined in Rajhans et al 2022
-const E3_c1 = 2.0          # c1, the ratio of radiative losses in the corona to those in the TR
-const E3_c2 = 0.9         # c2, the ratio of average temperature to apex temperature
-const E3_c3 = 0.6          # c3, the ratio of coronal base temperature to apex temperature
-const E3_kappa0 = 8.12e-7  # the Spitzer-Harm thermal conduction coefficient
-const E3_beta = 1/6        # thermal flux limiting coefficient
+const E3_c1 = 2.0               # c1, the ratio of radiative losses in the corona to those in the TR
+const E3_c2 = 0.9               # c2, the ratio of average temperature to apex temperature
+const E3_c3 = 0.6               # c3, the ratio of coronal base temperature to apex temperature
+const E3_kappa0 = 8.12e-7       # the Spitzer-Harm thermal conduction coefficient
+const E3_beta = 1/6             # thermal flux limiting coefficient
+const E3_A_He = 10^(10.914-12)  # helium abundance (n_He / n_H), using Asplund et al 2021
+

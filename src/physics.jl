@@ -35,7 +35,7 @@ end
 Calculates the thermal conduction term for a given temperature, density, and loop length.
 """
 function thermal_conduction(temperature, density, params)
-    (; c2, kappa0, beta) = params.version
+    (; c2, kappa0, beta, k_B) = params.version
 
     F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / params.L
     if params.conduction == :classical
@@ -63,7 +63,7 @@ function ebtel_equations!(du, u, p, t)
     # u[2] -> average coronal number density
     # u[3] -> average coronal temperature
     
-    (; c2, c3, kappa0, beta) = p.version
+    (; c2, c3, kappa0, beta, k_B) = p.version
     c1 = calculate_c1(p.version, p, u[3], u[2])
     
     # radiation:
@@ -138,18 +138,27 @@ function calculate_initial_conditions(params; max_iterations=100)
     
 end
 
+
+function calculate_average_ion_mass(params)
+    (; A_He) = params.version
+    return (1 + 4*A_He)*m_p
+end
+
+
 """
-    calculate_scale_height(temperature)
+    calculate_scale_height(temperature, params)
     
 Calculates the gravitational scale height of a coronal loop at a given temperature.
 """
-function calculate_scale_height(temperature)
-    return (2*k_B*temperature)/(average_mass*m_p*g_sun)
+function calculate_scale_height(temperature, params)
+    (; k_B) = params.version
+    average_mass = calculate_average_ion_mass(params)
+    return (2*k_B*temperature)/(average_mass*g_sun)
 end
 
 
 function calculate_gravity_exp_factor(temperature, params)
-    λ = calculate_scale_height(temperature)
+    λ = calculate_scale_height(temperature, params)
     return exp( (2*params.L*sin(π/5) ) / (π * λ) )
 end
 
