@@ -77,7 +77,15 @@ function ebtel_equations!(du, u, p, t)
         
     # the derivatives:
     du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
-    du[2] = -(c2*(gamma-1))/(2*gamma*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+    
+    if typeof(p.version) == ebtel3
+        # version 3 modifies the pressure and density equations to account for kinetic energy
+        n0, v0, μ = calculate_n0v0μ(u, p)
+        du[1] -= (gamma-1)*n0*μ*v0^3/p.L
+        du[2] = n0*v0/p.L
+    else
+        du[2] = -(c2*(gamma-1))/(2*gamma*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+    end
     
     # non-thermal electron beam
     for event in p.beam_events
@@ -191,5 +199,72 @@ function calculate_c1(version::ebtel2, params, T, n)
     else
         return version.c1
     end
+    
+end
+function calculate_c1(version::ebtel3, params, T, n)
+    
+    (; c2, kappa0, constant_c1) = params.version
+    
+    if constant_c1
+        return version.c1
+    end
+    
+    gravity_factor = calculate_gravity_exp_factor(T, params)^2
+    
+    Λ = emissivity(T; rad_losses = params.rad_losses)
+    Λ_ratio = emissivity(T; rad_losses=simple) / Λ
+    
+    c1_eq = 2 * gravity_factor * Λ_ratio
+    c1_rad = 0.6 * gravity_factor * Λ_ratio
+    
+    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) / (7 * c1_eq * params.L^2 * Λ)
+    n_squared_ratio = n^2 / n_eq_squared
+    
+    if( n_squared_ratio >= 1 )
+        return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
+    elseif( n_squared_ratio < 1 )
+        return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
+    else
+        return version.c1
+    end
+    
+end
+
+
+
+function calculate_n0v0μ(u, params; max_iterations=10)
+
+    (; c2, c3, k_B, A_He) = params.version
+    P, n, T = u
+    μ = m_p * (1+4*A_He)/(1+2*A_He) 
+    gravity_factor = calculate_gravity_exp_factor(T, params)
+    
+    c1 = calculate_c1(params.version, params, T, n)
+    R_c = n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
+    F0 = thermal_conduction(T, n, params)
+    
+    v0 = 0.0
+    n0 = n * (c2/c3) * gravity_factor * exp(1.5 * (μ*v0^2)/(2*gamma*k_B*T) )
+    b = (4*gamma*k_B*c3*T)/(c2*μ*(gamma-1)) 
+    
+    converged = false
+    for _ in 1:max_iterations
+        q = 2*(F0 + c1*R_c)/(μ*n0)
+        Δ = q^2 / 4 + b^3 / 27
+        v0_new = cbrt(-q/2 + sqrt(Δ)) + cbrt(-q/2 - sqrt(Δ))
+        n0 = n * (c2/c3) * gravity_factor * exp(1.5 * (μ*v0_new^2)/(2*gamma*k_B*T) )
+        
+        if isapprox(v0_new, v0, rtol=1e-4, atol=1e-1)
+            v0 = v0_new
+            converged = true
+            break
+        end
+        
+        v0 = v0_new
+    end
+    
+    converged || @warn "calculate_n0v0 did not converge" max_iterations maxlog=1
+    
+    return n0, v0, μ
     
 end
