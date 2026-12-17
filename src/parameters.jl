@@ -124,8 +124,9 @@ Base.@kwdef struct Params
     beam_events::Vector{beam_event} = beam_event[]        # No beam heating events by default, append to this vector
     conduction::Symbol = :saturated                       # What method of thermal conduction to use in calculations
     version::ebtel_version = ebtel1()                     # What version of EBTEL to use
+    initial_state::Union{Nothing, Tuple{Float64, Float64}} = nothing   # initial (T0, n0), or nothing to compute it
 
-    function Params(L, Q0, events, rad_losses, timespan, beam_events, conduction, version,)
+    function Params(L, Q0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
@@ -134,7 +135,7 @@ Base.@kwdef struct Params
             throw(ArgumentError("The timespan must go forward in time!"))
         conduction in (:classical, :saturated,) ||
             throw(ArgumentError("The conduction calculation must be either :saturated or :classical"))
-        return new(L, Q0, events, rad_losses, timespan, beam_events, conduction, version, )
+        return new(L, Q0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
     end
 end
 

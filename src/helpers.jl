@@ -143,6 +143,15 @@ function calculate_apex_density(version::ebtel2, u, params)
     
     return (n*c2*exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
+function calculate_apex_density(version::ebtel3, u, params)
+    _, n, T = u
+    (; c2) = params.version
+    
+    λ = calculate_scale_height(T, params)
+    
+    return (n*c2*exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
+end
+
 
 function calculate_apex_pressure(version::ebtel1, u, params)
     P, _, _ = u
@@ -150,9 +159,12 @@ function calculate_apex_pressure(version::ebtel1, u, params)
 end
 function calculate_apex_pressure(version::ebtel2, u, params)
     P, _, T = u
-    
     λ = calculate_scale_height(T, params)
-    
+    return (P * exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
+end
+function calculate_apex_pressure(version::ebtel3, u, params)
+    P, _, T = u
+    λ = calculate_scale_height(T, params)
     return (P * exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
 

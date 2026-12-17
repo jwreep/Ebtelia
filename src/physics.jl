@@ -63,7 +63,7 @@ function ebtel_equations!(du, u, p, t)
     # u[2] -> average coronal number density
     # u[3] -> average coronal temperature
     
-    (; c2, c3, kappa0, beta, k_B) = p.version
+    (; c2, c3, k_B) = p.version
     c1 = calculate_c1(p.version, p, u[3], u[2])
     
     # radiation:
@@ -124,7 +124,11 @@ Calculates the initial conditions.
 function calculate_initial_conditions(params; max_iterations=100)
 
     (; c1, c2, kappa0) = params.version
-    
+
+    if params.initial_state != nothing
+        return params.initial_state
+    end
+
     T_0 = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
     n_0 = sqrt( params.Q0 / ( (1+c1) * emissivity(T_0; rad_losses = params.rad_losses) ) )
     for _ in 1:max_iterations
@@ -232,7 +236,7 @@ end
 
 
 
-function calculate_n0v0μ(u, params; max_iterations=10)
+function calculate_n0v0μ(u, params; max_iterations=100)
 
     (; c2, c3, k_B, A_He) = params.version
     P, n, T = u
@@ -260,7 +264,7 @@ function calculate_n0v0μ(u, params; max_iterations=10)
             break
         end
         
-        v0 = v0_new
+        v0 = 0.5*(v0_new+v0)
     end
     
     converged || @warn "calculate_n0v0 did not converge" max_iterations maxlog=1
