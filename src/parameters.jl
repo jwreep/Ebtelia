@@ -98,7 +98,7 @@ Base.@kwdef struct ebtel3 <: ebtel_version
     beta::Float64 = E3_beta           # thermal flux limiting coefficient
     A_He::Float64 = E3_A_He           # Helium abundance
     constant_c1::Bool = false         # whether to use a constant c1
-    k_B::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He)) * k_B_physical
+    k_B::Float64 = k_B_physical
 end
 
 const ebtel_version_list = Dict(

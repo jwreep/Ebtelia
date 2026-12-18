@@ -85,18 +85,19 @@ function ebtel_equations!(du, u, p, t)
         du[2] = n0*v0/p.L
     else
         du[2] = -(c2*(gamma-1))/(2*gamma*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
-    end
-    
-    # non-thermal electron beam
-    for event in p.beam_events
-        beam_flux = calculate_beam_flux(event, t)
-        if beam_flux > 0
-            mean_energy = event.mean_energy * keV_to_erg
         
-            du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*k_B*u[3]/mean_energy)
-            du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(k_B*u[3]))
+        # non-thermal electron beam
+        for event in p.beam_events
+            beam_flux = calculate_beam_flux(event, t)
+            if beam_flux > 0
+                mean_energy = event.mean_energy * keV_to_erg
+        
+                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*k_B*u[3]/mean_energy)
+                du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(k_B*u[3]))
+            end
         end
     end
+    
     
     du[3] = u[3] * ( du[1]/u[1] - du[2]/u[2] )
 
@@ -264,7 +265,11 @@ function calculate_n0v0μ(u, params; max_iterations=100)
             break
         end
         
-        v0 = 0.5*(v0_new+v0)
+        if v0_new > (1.1*v0)
+            v0 = 0.5*(v0_new+v0)
+        else
+            v0 = v0_new
+        end
     end
     
     converged || @warn "calculate_n0v0 did not converge" max_iterations maxlog=1

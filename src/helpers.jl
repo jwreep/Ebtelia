@@ -109,16 +109,21 @@ A helper function to calculate the velocity at a given time.
 """
 function calculate_velocity(u, params)
     
-    P, n, T = u
-    c1 = calculate_c1(params.version, params, T, n)
-    
-    # radiation:
-    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
+    if typeof(params.version) == ebtel3
+        _, v0, _ = calculate_n0v0μ(u, params)
+        return v0
+    else
+        P, n, T = u
+        c1 = calculate_c1(params.version, params, T, n)
+        
+        # radiation:
+        R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
 
-    # thermal conduction:
-    F_0 = thermal_conduction(T, n, params)
-    
-    return ((1-gamma)/gamma) * (F_0 + R_TR) / P
+        # thermal conduction:
+        F_0 = thermal_conduction(T, n, params)
+        
+        return ((1-gamma)/gamma) * (F_0 + R_TR) / P
+    end
 end
 
 
@@ -182,7 +187,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
     P, n, T = u
     c1 = calculate_c1(params.version, params, T, n)
     
-    if typeof(params.version) == ebtel2
+    if typeof(params.version) != ebtel1 
         # in version 2 and up, the DEM uses the TR pressure, not the coronal-average pressure
         # this redefines P -> P_TR
         P *= calculate_gravity_exp_factor(T, params)
@@ -191,7 +196,10 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
     total_coronal_DEM = 2 * params.L * n^2
     DEM_corona = zeros(Float64, length(T_bins))
     T_max = log10(T / c2)
-    T_min = T_max + log10(0.74)
+    
+    # the T_min bound is 0.74 in paper I, but it depends on c2: 
+    # c2 in version 1 is 0.87, so (2*0.87-1)=0.74
+    T_min = T_max + log10( (2*c2-1) )  
     T_max_TR = log10(c3 * T / c2)
     
     dlogT = step(T_bins)
