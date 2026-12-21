@@ -124,16 +124,6 @@ end
 
 
 """
-    velocity(solution, parameters)
-    
-Calculates the velocity at each time step stored in the solution.
-"""
-#function velocity(solution, parameters)
-#    derived(calculate_velocity, solution, parameters)
-#end
-
-
-"""
     calculate_initial_conditions(parameters; max_iterations=100)
     
 Calculates the initial conditions.
