@@ -80,9 +80,26 @@ function ebtel_equations!(du, u, p, t)
     
     if typeof(p.version) == ebtel3
         # version 3 modifies the pressure and density equations to account for kinetic energy
-        n0, v0, μ = calculate_n0v0μ(u, p)
+        
+        # non-thermal electron beam
+        beam_fluxes = zeros(length(p.beam_events))
+        for (index, event) in enumerate(p.beam_events)
+            beam_fluxes[index] = calculate_beam_flux(event, t)
+        end
+        total_beam_flux = sum(beam_fluxes)
+        
+        n0, v0, μ = calculate_n0v0μ(u, p; beam_flux=total_beam_flux)
         du[1] -= (gamma-1)*n0*μ*v0^3/p.L
         du[2] = n0*v0/p.L
+
+        for (index, event) in enumerate(p.beam_events)
+            if beam_fluxes[index] > 0
+                mean_energy = event.mean_energy * keV_to_erg
+                du[1] += (gamma-1)*(beam_fluxes[index]/p.L)*(1 - (0.5*μ*v0^2 + 1.5*k_B*u[3])/mean_energy)
+                du[2] -= beam_fluxes[index] / (mean_energy*p.L)
+            end
+        end
+        
     else
         du[2] = -(c2*(gamma-1))/(2*gamma*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
         
@@ -98,7 +115,6 @@ function ebtel_equations!(du, u, p, t)
         end
     end
     
-    
     du[3] = u[3] * ( du[1]/u[1] - du[2]/u[2] )
 
     # no need to return anything -- the ODE solver parses this automatically
@@ -112,9 +128,9 @@ end
     
 Calculates the velocity at each time step stored in the solution.
 """
-function velocity(solution, parameters)
-    derived(calculate_velocity, solution, parameters)
-end
+#function velocity(solution, parameters)
+#    derived(calculate_velocity, solution, parameters)
+#end
 
 
 """
@@ -237,42 +253,43 @@ end
 
 
 
-function calculate_n0v0μ(u, params; max_iterations=100)
+function calculate_n0v0μ(u, params; beam_flux=0.0)
 
     (; c2, c3, k_B, A_He) = params.version
-    P, n, T = u
-    μ = m_p * (1+4*A_He)/(1+2*A_He) 
+    _, n, T = u
+    #μ = m_p * (1+4*A_He)/(1+2*A_He)   # the EBTEL-3 IDL has μ = 1.3 * m_p
+    μ = (1 + 4*A_He) * m_p
+    
+    # the EBTEL-3 IDL has this hard coded at exp(7.4839e-5·L/T) for some reason...
     gravity_factor = calculate_gravity_exp_factor(T, params)
     
     c1 = calculate_c1(params.version, params, T, n)
     R_c = n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
     F0 = thermal_conduction(T, n, params)
     
-    v0 = 0.0
-    n0 = n * (c2/c3) * gravity_factor * exp(1.5 * (μ*v0^2)/(2*gamma*k_B*T) )
-    b = (4*gamma*k_B*c3*T)/(c2*μ*(gamma-1)) 
+    T0 = (c3/c2) * T
+    b = (4*gamma*k_B*T0)/(μ*(gamma-1)) 
+        
+    n0 = n * (c2/c3) * gravity_factor
+    q = 2 * (F0 - beam_flux + c1 * R_c)/(μ * n0)
+    Δ = q^2 / 4 + b^3 / 27
+    v_c = cbrt(-q/2 + sqrt(Δ)) + cbrt(-q/2 - sqrt(Δ))
     
-    converged = false
-    for _ in 1:max_iterations
-        q = 2*(F0 + c1*R_c)/(μ*n0)
-        Δ = q^2 / 4 + b^3 / 27
-        v0_new = cbrt(-q/2 + sqrt(Δ)) + cbrt(-q/2 - sqrt(Δ))
-        n0 = n * (c2/c3) * gravity_factor * exp(1.5 * (μ*v0_new^2)/(2*gamma*k_B*T) )
-        
-        if isapprox(v0_new, v0, rtol=1e-4, atol=1e-1)
-            v0 = v0_new
-            converged = true
-            break
-        end
-        
-        if v0_new > (1.1*v0)
-            v0 = 0.5*(v0_new+v0)
+    κ = 1.5*μ/(2*gamma*k_B*T0)
+    f(v) = v^3 + b*v + q*exp(-κ*v^2)
+    
+    lower_val, upper_val = minmax(0.0, v_c)
+    for _ in 1:60
+        mid_val = 0.5*(lower_val + upper_val)
+        if f(mid_val) < 0.0
+            lower_val = mid_val
         else
-            v0 = v0_new
+            upper_val = mid_val
         end
     end
     
-    converged || @warn "calculate_n0v0 did not converge" max_iterations maxlog=1
+    v0 = 0.5*(lower_val + upper_val)
+    n0 = n0 * exp(κ*v0^2)
     
     return n0, v0, μ
     

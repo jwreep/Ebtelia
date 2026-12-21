@@ -22,7 +22,7 @@ function plot_DEM(DEM)
     nan_zeros(v) = replace(v, 0.0 => NaN)
 
     plot(DEM.T_bins, nan_zeros(DEM.DEM_total), xlims=(5.5, 7.0), 
-        yscale=:log10, ylims=(1e18,1e22), 
+        yscale=:log10, ylims=(1e18,1e25), 
         label="Total", xlabel="log T [K]", ylabel="DEM [cm⁻⁵ K⁻¹]")
     plot!(DEM.T_bins, nan_zeros(DEM.DEM_corona), label="Coronal")
     plot!(DEM.T_bins, nan_zeros(DEM.DEM_TR), label="TR")

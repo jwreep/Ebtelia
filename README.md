@@ -2,7 +2,8 @@
 
 An implementation of the 0D EBTEL coronal loop model in Julia.  
 
-The code is currently compatible with EBTEL-1 (Klimchuk et al 2008) or EBTEL-2 (Cargill et al 2012).
+The code is currently compatible with EBTEL-1 (Klimchuk et al 2008), EBTEL-2 (Cargill et al 2012), or 
+EBTEL-3 (Rajhans et al 2022).  
 
 ## Installation
 

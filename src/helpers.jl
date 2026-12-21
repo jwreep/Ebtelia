@@ -102,15 +102,19 @@ end
 
 
 """
-    calculate_velocity(u, params)
+    calculate_velocity(u, params, time)
     
 A helper function to calculate the velocity at a given time.
  (not meant to be user-facing: see the `velocity` function)
 """
-function calculate_velocity(u, params)
+function calculate_velocity(u, params, time)
     
     if typeof(params.version) == ebtel3
-        _, v0, _ = calculate_n0v0μ(u, params)
+        total_beam_flux = 0.0
+        for event in params.beam_events
+            total_beam_flux += calculate_beam_flux(event, time)
+        end
+        _, v0, _ = calculate_n0v0μ(u, params; beam_flux = total_beam_flux)
         return v0
     else
         P, n, T = u
@@ -326,6 +330,7 @@ function create_results_structure(solution, params, dt)
 
     # create the time range from user-specified dt
     t = range(params.timespan[1], params.timespan[2]; step=dt)
+    time = collect(t)
     
     # interpolate the solution to the exact times
     states = solution(t)
@@ -333,7 +338,8 @@ function create_results_structure(solution, params, dt)
     P = states[1,:]
     n = states[2,:]
     T = states[3,:]
-    v = [calculate_velocity(u, params) for u in states.u]
+    #v = [calculate_velocity(u, params, time) for u in states.u]
+    v = [calculate_velocity(u, params, time[i]) for (i, u) in enumerate(states.u)]
     n_a = [calculate_apex_density(params.version, u, params) for u in states.u]
     T_a = [calculate_apex_temperature(u, params) for u in states.u]
     P_a = [calculate_apex_pressure(params.version, u, params) for u in states.u]
@@ -347,7 +353,7 @@ function create_results_structure(solution, params, dt)
         apex_density = n_a, 
         apex_temperature = T_a, 
         apex_pressure = P_a, 
-        time = collect(t), 
+        time = time, 
         solution = solution, 
         params = params, 
         dt = dt,
