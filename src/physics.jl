@@ -82,21 +82,21 @@ function ebtel_equations!(du, u, p, t)
         # version 3 modifies the pressure and density equations to account for kinetic energy
         
         # non-thermal electron beam
-        beam_fluxes = zeros(length(p.beam_events))
-        for (index, event) in enumerate(p.beam_events)
-            beam_fluxes[index] = calculate_beam_flux(event, t)
+        total_beam_flux = 0.0
+        for event in p.beam_events
+            total_beam_flux += calculate_beam_flux(event, t)
         end
-        total_beam_flux = sum(beam_fluxes)
         
         n0, v0, μ = calculate_n0v0μ(u, p; beam_flux=total_beam_flux)
         du[1] -= (gamma-1)*n0*μ*v0^3/p.L
         du[2] = n0*v0/p.L
 
-        for (index, event) in enumerate(p.beam_events)
-            if beam_fluxes[index] > 0
+        for event in p.beam_events
+            beam_flux = calculate_beam_flux(event, t)
+            if beam_flux > 0
                 mean_energy = event.mean_energy * keV_to_erg
-                du[1] += (gamma-1)*(beam_fluxes[index]/p.L)*(1 - (0.5*μ*v0^2 + 1.5*k_B*u[3])/mean_energy)
-                du[2] -= beam_fluxes[index] / (mean_energy*p.L)
+                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - (0.5*μ*v0^2 + 1.5*k_B*u[3])/mean_energy)
+                du[2] -= beam_flux / (mean_energy*p.L)
             end
         end
         
