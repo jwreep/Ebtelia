@@ -57,3 +57,12 @@ const E3_kappa0 = 8.12e-7       # the Spitzer-Harm thermal conduction coefficien
 const E3_beta = 1/6             # thermal flux limiting coefficient
 const E3_A_He = 10^(10.914-12)  # helium abundance (n_He / n_H), using Asplund et al 2021
 
+# The ebtel++ version constants defined in Barnes et al 2016
+const Epp_c1 = 2.0               # c1, the ratio of radiative losses in the corona to those in the TR
+const Epp_c2 = 0.9               # c2, the ratio of average temperature to apex temperature
+const Epp_c3 = 0.6               # c3, the ratio of coronal base temperature to apex temperature
+const Epp_kappa0 = 8.12e-7       # the Spitzer-Harm thermal conduction coefficient (single fluid)
+const Epp_kappa_e = 7.8e-7       # the Spitzer-Harm electron thermal conduction coefficient
+const Epp_kappa_i = 3.2e-8       # the Spitzer-Harm electron ion conduction coefficient
+const Epp_beta = 1/6             # thermal flux limiting coefficient
+const Epp_A_He = 10^(10.914-12)  # helium abundance (n_He / n_H), using Asplund et al 2021

@@ -13,6 +13,13 @@ Within the Julia REPL, you can add directly
 pkg> add https://github.com/jwreep/Ebtelia
 ```
 
+To compile the code for use, within the Julia REPL
+```julia
+using Ebtelia
+```
+Like other Julia packages, the first time this compiles locally may take a few minutes.  
+
+
 ## Example 
 
 To reproduce Figure 1 of Klimchuk et al 2008, the original EBTEL paper:

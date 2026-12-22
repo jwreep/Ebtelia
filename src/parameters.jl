@@ -4,9 +4,12 @@ Base.@kwdef struct heating_event
     duration::Float64         # duration of heating event [s]
     rise_duration::Float64    # duration of rising phase [s]
     decay_duration::Float64   # duration of decay phase [s]
+    partition::Float64 = 1.0  # fraction of electron and ion heating - only used by two-fluid versions
+                                  # 1.0 -> electron-only heating
+                                  # 0.0 -> ion-only heating
     
     # An inner constructor to make sure the event is valid:
-    function heating_event(peak, start, duration, rise_duration, decay_duration)
+    function heating_event(peak, start, duration, rise_duration, decay_duration, partition=1.0, )
         duration > 0 || 
             throw(ArgumentError("A heating event's total duration must be positive"))
         peak >=0 || 
@@ -15,7 +18,9 @@ Base.@kwdef struct heating_event
             throw(ArgumentError("The rise and decay durations cannot be negative"))
         rise_duration + decay_duration <= duration || 
             throw(ArgumentError("The rise and decay durations cannot exceed the total heating duration"))
-        return new(peak, start, duration, rise_duration, decay_duration)
+        (partition >= 0.0 && partition <= 1.0) ||
+            throw(ArgumentError("The heating partition must be between 0 and 1 inclusive."))
+        return new(peak, start, duration, rise_duration, decay_duration, partition, )
     end
 end
 
@@ -101,12 +106,28 @@ Base.@kwdef struct ebtel3 <: ebtel_version
     k_B::Float64 = k_B_physical
 end
 
+Base.@kwdef struct ebtelplusplus <: ebtel_version
+    c1::Float64 = Epp_c1               # the ratio of radiative losses in the corona to those in the TR
+    c2::Float64 = Epp_c2               # the ratio of average temperature to apex temperature
+    c3::Float64 = Epp_c3               # the ratio of coronal base temperature to apex temperature
+    kappa0::Float64 = Epp_kappa0       # the Spitzer-Harm thermal conduction coefficient (single fluid)
+    kappa_e::Float64 = Epp_kappa_e     # the Spitzer-Harm electron thermal conduction coefficient
+    kappa_i::Float64 = Epp_kappa_i     # the Spitzer-Harm electron thermal conduction coefficient
+    beta::Float64 = Epp_beta           # thermal flux limiting coefficient
+    A_He::Float64 = Epp_A_He           # Helium abundance
+    constant_c1::Bool = false          # whether to use a constant c1
+    k_B::Float64 = k_B_physical
+end
+
+
 const ebtel_version_list = Dict(
-    :ebtel1 => ebtel1(),                              # EBTEL-1
-    :ebtel2 => ebtel2(),                              # EBTEL-2 using variable c1
-    :ebtel2_constant => ebtel2(constant_c1 = true),   # EBTEL-2 using constant c1
-    :ebtel3 => ebtel3(),                              # EBTEL-3 using variable c1
-    :ebtel3_constant => ebtel3(constant_c1 = true),   # EBTEL-3 using constant c1
+    :ebtel1 => ebtel1(),                                           # EBTEL-1
+    :ebtel2 => ebtel2(),                                           # EBTEL-2 using variable c1
+    :ebtel2_constant => ebtel2(constant_c1 = true),                # EBTEL-2 using constant c1
+    :ebtel3 => ebtel3(),                                           # EBTEL-3 using variable c1
+    :ebtel3_constant => ebtel3(constant_c1 = true),                # EBTEL-3 using constant c1
+    :ebtelplusplus => ebtelplusplus(),                             # ebtel++ using variable c1
+    :ebtelplusplus_constant => ebtelplusplus(constant_c1 = true),  # ebtel++ using constant c1
 )
 function Base.convert(::Type{ebtel_version}, name::Symbol)
     haskey(ebtel_version_list, name) ||
