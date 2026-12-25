@@ -158,26 +158,31 @@ function calculate_initial_conditions(params; max_iterations=100)
 end
 
 
-function calculate_average_ion_mass(params)
-    (; A_He) = params.version
-    return (1 + 4*A_He)*m_p
+function calculate_mass_per_electron(version::Union{ebtel1, ebtel2, ebtel3, ebtelplusplus})
+    (; A_He) = version
+    # average ion mass per electron, assuming a H-He plasma
+    return m_p*(1 + 4*A_He)/(1 + 2*A_He)
 end
-
 
 """
     calculate_scale_height(temperature, params)
     
 Calculates the gravitational scale height of a coronal loop at a given temperature.
 """
-function calculate_scale_height(temperature, params)
-    (; boltzmann_correction) = params.version
-    average_mass = calculate_average_ion_mass(params)
+function calculate_scale_height(version::Union{ebtel1, ebtel2, ebtel3}, temperature)
+    (; boltzmann_correction) = version
+    average_mass = calculate_mass_per_electron(version)
     return (2*boltzmann_correction*k_B*temperature)/(average_mass*g_sun)
+end
+function calculate_scale_height(version::ebtelplusplus, electron_temperature, ion_temperature)
+    (; boltzmann_correction) = version
+    average_mass = calculate_mass_per_electron(version)
+    return k_B * (electron_temperature + boltzmann_correction*ion_temperature)/(average_mass*g_sun)
 end
 
 
 function calculate_gravity_exp_factor(temperature, params)
-    λ = calculate_scale_height(temperature, params)
+    λ = calculate_scale_height(params.version, temperature)
     return exp( (2*params.L*sin(π/5) ) / (π * λ) )
 end
 
@@ -186,7 +191,7 @@ function calculate_c1(version::ebtel1, params, T, n)
 end
 function calculate_c1(version::Union{ebtel2, ebtel3}, params, T, n)
 
-    (; c2, kappa0, constant_c1) = params.version
+    (; c2, kappa0, constant_c1) = version
     
     if constant_c1
         return version.c1

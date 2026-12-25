@@ -26,7 +26,7 @@ function run_ebtel(p; dt=10.0)
                 tstops=event_times(p.events, p.beam_events, p.timespan)
                 )
 
-    return create_results_structure(solution, p, dt)
+    return create_results_structure(p.version, solution, p, dt)
     
 end
 

@@ -147,12 +147,19 @@ function calculate_velocity(u, params, time)
 end
 
 
-function calculate_apex_temperature(u, params)
+function calculate_apex_temperature(version::Union{ebtel1, ebtel2, ebtel3}, u, params)
     _, _, T = u
-    (; c2) = params.version
+    (; c2) = version
     
     return (T/c2)
 end
+function calculate_apex_temperature(version::ebtelplusplus, u, params)
+    _, _, _, T_e, T_i = u
+    (; c2) = version
+    
+    return T_e/c2, T_i/c2
+end
+
 
 function calculate_apex_density(version::ebtel1, u, params)
     _, n, _ = u
@@ -160,19 +167,19 @@ function calculate_apex_density(version::ebtel1, u, params)
     
     return (n*c2)
 end
-function calculate_apex_density(version::ebtel2, u, params)
+function calculate_apex_density(version::Union{ebtel2, ebtel3}, u, params)
     _, n, T = u
     (; c2) = version
     
-    λ = calculate_scale_height(T, params)
+    λ = calculate_scale_height(version, T)
     
     return (n*c2*exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
-function calculate_apex_density(version::ebtel3, u, params)
-    _, n, T = u
+function calculate_apex_density(version::ebtelplusplus, u, params)
+    _, _, n, T_e, T_i = u
     (; c2) = version
     
-    λ = calculate_scale_height(T, params)
+    λ = calculate_scale_height(version, T_e, T_i)
     
     return (n*c2*exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
@@ -182,15 +189,16 @@ function calculate_apex_pressure(version::ebtel1, u, params)
     P, _, _ = u
     return P 
 end
-function calculate_apex_pressure(version::ebtel2, u, params)
+function calculate_apex_pressure(version::Union{ebtel2, ebtel3}, u, params)
     P, _, T = u
-    λ = calculate_scale_height(T, params)
+    λ = calculate_scale_height(version, T)
     return (P * exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
 end
-function calculate_apex_pressure(version::ebtel3, u, params)
-    P, _, T = u
-    λ = calculate_scale_height(T, params)
-    return (P * exp((-2*params.L*(1-sin(π/5)) )/(π * λ)) )
+function calculate_apex_pressure(version::ebtelplusplus, u, params)
+    P_e, P_i, _, T_e, T_i = u
+    λ = calculate_scale_height(version, T_e, T_i)
+    exp_factor = exp((-2*params.L*(1-sin(π/5)) )/(π * λ))
+    return P_e * exp_factor, P_i * exp_factor 
 end
 
 
@@ -334,7 +342,7 @@ end
 
 
 """
-    create_results_structure(solution, params, dt)
+    create_results_structure(version::Union{ebtel1, ebtel2, ebtel3}, solution, params, dt)
     
 Creates a structure with simulation results to return to the user at a specified 
 time step, rather than using the raw time steps of the ODE solver, though the raw
@@ -342,7 +350,7 @@ solution is also bundled with this structure.
 
 Not meant to be a user-facing function.
 """
-function create_results_structure(solution, params, dt)
+function create_results_structure(version::Union{ebtel1, ebtel2, ebtel3}, solution, params, dt)
 
     # create the time range from user-specified dt
     t = range(params.timespan[1], params.timespan[2]; step=dt)
@@ -354,12 +362,10 @@ function create_results_structure(solution, params, dt)
     P = states[1,:]
     n = states[2,:]
     T = states[3,:]
-    #v = [calculate_velocity(u, params, time) for u in states.u]
     v = [calculate_velocity(u, params, time[i]) for (i, u) in enumerate(states.u)]
-    n_a = [calculate_apex_density(params.version, u, params) for u in states.u]
-    T_a = [calculate_apex_temperature(u, params) for u in states.u]
-    P_a = [calculate_apex_pressure(params.version, u, params) for u in states.u]
-    
+    n_a = [calculate_apex_density(version, u, params) for u in states.u]
+    T_a = [calculate_apex_temperature(version, u, params) for u in states.u]
+    P_a = [calculate_apex_pressure(version, u, params) for u in states.u]
     
     return simulation_results(
         density = n, 
@@ -375,5 +381,44 @@ function create_results_structure(solution, params, dt)
         dt = dt,
     )
 end
+
+function create_results_structure(version::ebtelplusplus, solution, params, dt)
+
+    # create the time range from user-specified dt
+    t = range(params.timespan[1], params.timespan[2]; step=dt)
+    time = collect(t)
+    
+    # interpolate the solution to the exact times
+    states = solution(t)
+    
+    P_e = states[1,:]
+    P_i = states[2,:]
+    n = states[3,:]
+    T_e = states[4,:]
+    T_i = states[5,:]
+    v = [calculate_velocity(u, params, time[i]) for (i, u) in enumerate(states.u)]
+    n_a = [calculate_apex_density(version, u, params) for u in states.u]
+    T_a_e, T_a_i = [calculate_apex_temperature(version, u, params) for u in states.u]
+    P_a_e, P_a_i = [calculate_apex_pressure(version, u, params) for u in states.u]
+    
+    return simulation_results(
+        density = n, 
+        electron_temperature = T_e, 
+        ion_temperature = T_i,
+        electron_pressure = P_e,
+        ion_pressure = P_i,
+        velocity = v, 
+        apex_density = n_a, 
+        apex_electron_temperature = T_a_e, 
+        apex_ion_temperature = T_a_i, 
+        apex_electron_pressure = P_a_e, 
+        apex_ion_pressure = P_a_i, 
+        time = time, 
+        solution = solution, 
+        params = params, 
+        dt = dt,
+    )
+end
+
 
 

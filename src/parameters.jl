@@ -103,7 +103,7 @@ Base.@kwdef struct ebtel3 <: ebtel_version
     beta::Float64 = E3_beta           # thermal flux limiting coefficient
     A_He::Float64 = E3_A_He           # Helium abundance
     constant_c1::Bool = false         # whether to use a constant c1
-    boltzmann_correction::Float64 = 1.0
+    boltzmann_correction::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He))
 end
 
 Base.@kwdef struct ebtelplusplus <: ebtel_version
@@ -112,11 +112,11 @@ Base.@kwdef struct ebtelplusplus <: ebtel_version
     c3::Float64 = Epp_c3               # the ratio of coronal base temperature to apex temperature
     kappa0::Float64 = Epp_kappa0       # the Spitzer-Harm thermal conduction coefficient (single fluid)
     kappa_e::Float64 = Epp_kappa_e     # the Spitzer-Harm electron thermal conduction coefficient
-    kappa_i::Float64 = Epp_kappa_i     # the Spitzer-Harm electron thermal conduction coefficient
+    kappa_i::Float64 = Epp_kappa_i     # the Spitzer-Harm ion thermal conduction coefficient
     beta::Float64 = Epp_beta           # thermal flux limiting coefficient
     A_He::Float64 = Epp_A_He           # Helium abundance
     constant_c1::Bool = false          # whether to use a constant c1
-    boltzmann_correction::Float64 = (1 + (1+A_He)/(1+2*A_He))
+    boltzmann_correction::Float64 = (1+A_He)/(1+2*A_He)
 end
 
 
