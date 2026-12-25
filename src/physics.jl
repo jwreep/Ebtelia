@@ -32,7 +32,7 @@ end
 """
     thermal_conduction(temperature, density, params)
 
-Calculates the thermal conduction term for a given temperature, density, and loop length.
+Calculates the single fluid thermal conduction term for a given temperature, density, and loop length.
 """
 function thermal_conduction(temperature, density, params)
     (; c2, kappa0, beta, boltzmann_correction) = params.version
@@ -41,8 +41,38 @@ function thermal_conduction(temperature, density, params)
     if params.conduction == :classical
         return F_c
     elseif params.conduction == :saturated
+        kT = boltzmann_correction * k_B * temperature  # just silly optimizing 
+        F_s = -1.5*beta*density*kT*sqrt(kT/m_e)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
+        return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
+    else
+        error("unhandled conduction model :$(params.conduction)")
+    end    
+end
+function electron_thermal_conduction(temperature, density, params)
+    (; c2, kappa_e, beta) = params.version
+
+    F_c = (-2/7) * kappa_e * (temperature/c2)^(7/2) / params.L
+    if params.conduction == :classical
+        return F_c
+    elseif params.conduction == :saturated
         kT = k_B * temperature  # just silly optimizing 
         F_s = -1.5*beta*density*kT*sqrt(kT/m_e)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
+        return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
+    else
+        error("unhandled conduction model :$(params.conduction)")
+    end    
+end
+function ion_thermal_conduction(temperature, density, params)
+    (; c2, kappa_i, beta, boltzmann_correction) = params.version
+
+    average_mass = calculate_mass_per_electron(params.version)
+
+    F_c = (-2/7) * kappa_i * (temperature/c2)^(7/2) / params.L
+    if params.conduction == :classical
+        return F_c
+    elseif params.conduction == :saturated
+        kT = boltzmann_correction * k_B * temperature  # just silly optimizing 
+        F_s = -1.5*beta*density*kT*sqrt(kT/average_mass)  # x*sqrt(x) runs faster than x^1.5 -- go figure!
         return -(F_c * F_s)/sqrt(F_c^2 + F_s^2)
     else
         error("unhandled conduction model :$(params.conduction)")
@@ -181,10 +211,15 @@ function calculate_scale_height(version::ebtelplusplus, electron_temperature, io
 end
 
 
-function calculate_gravity_exp_factor(temperature, params)
-    λ = calculate_scale_height(params.version, temperature)
+function calculate_gravity_exp_factor(version::Union{ebtel1, ebtel2, ebtel3}, temperature, params)
+    λ = calculate_scale_height(version, temperature)
     return exp( (2*params.L*sin(π/5) ) / (π * λ) )
 end
+function calculate_gravity_exp_factor(version::ebtelplusplus, electron_temperature, ion_temperature, params)
+    λ = calculate_scale_height(version, electron_temperature, ion_temperature)
+    return exp( (2*params.L*sin(π/5) ) / (π * λ) )
+end
+
 
 function calculate_c1(version::ebtel1, params, T, n)
     return version.c1
@@ -197,7 +232,7 @@ function calculate_c1(version::Union{ebtel2, ebtel3}, params, T, n)
         return version.c1
     end
     
-    gravity_factor = calculate_gravity_exp_factor(T, params)^2
+    gravity_factor = calculate_gravity_exp_factor(version, T, params)^2
     
     Λ = emissivity(T; rad_losses = params.rad_losses)
     Λ_ratio = emissivity(T; rad_losses=simple) / Λ
@@ -216,6 +251,38 @@ function calculate_c1(version::Union{ebtel2, ebtel3}, params, T, n)
         return version.c1
     end
     
+end
+function calculate_c1(version::ebtelplusplus, params, T_e, T_i, n)
+
+    (; c2, constant_c1) = version
+    
+    if constant_c1
+        return version.c1
+    end
+    
+    gravity_factor = calculate_gravity_exp_factor(version, T_e, T_i, params)^2
+    
+    Λ = emissivity(T_e; rad_losses = params.rad_losses)
+    Λ_ratio = emissivity(T_e; rad_losses=simple) / Λ
+    
+    c1_eq = 2 * gravity_factor * Λ_ratio
+    c1_rad = 0.6 * gravity_factor * Λ_ratio
+    
+    F_e = electron_thermal_conduction(T_e, n, params)
+    F_i = ion_thermal_conduction(T_e, n, params) 
+        # intentionally using T_e for the ions because it's an equilibrium calculation
+    
+    n_eq_squared = -(F_e + F_i) / (c1_eq * params.L * Λ) 
+    n_squared_ratio = n^2 / n_eq_squared
+    
+    if( n_squared_ratio >= 1 )
+        return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
+    elseif( n_squared_ratio < 1 )
+        return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
+    else
+        return version.c1
+    end
+
 end
 
 
