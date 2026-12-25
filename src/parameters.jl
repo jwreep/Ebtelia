@@ -81,7 +81,7 @@ Base.@kwdef struct ebtel1 <: ebtel_version
     kappa0::Float64 = E1_kappa0       # the Spitzer-Harm thermal conduction coefficient
     beta::Float64 = E1_beta           # thermal flux limiting coefficient
     A_He::Float64 = E1_A_He           # Helium abundance
-    k_B::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He)) * k_B_physical
+    boltzmann_correction::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He))
 end
 
 Base.@kwdef struct ebtel2 <: ebtel_version
@@ -92,7 +92,7 @@ Base.@kwdef struct ebtel2 <: ebtel_version
     beta::Float64 = E2_beta           # thermal flux limiting coefficient
     A_He::Float64 = E2_A_He           # Helium abundance
     constant_c1::Bool = false         # whether to use a constant c1
-    k_B::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He)) * k_B_physical
+    boltzmann_correction::Float64 = 0.5*(1 + (1+A_He)/(1+2*A_He))
 end
 
 Base.@kwdef struct ebtel3 <: ebtel_version
@@ -103,7 +103,7 @@ Base.@kwdef struct ebtel3 <: ebtel_version
     beta::Float64 = E3_beta           # thermal flux limiting coefficient
     A_He::Float64 = E3_A_He           # Helium abundance
     constant_c1::Bool = false         # whether to use a constant c1
-    k_B::Float64 = k_B_physical
+    boltzmann_correction::Float64 = 1.0
 end
 
 Base.@kwdef struct ebtelplusplus <: ebtel_version
@@ -116,7 +116,7 @@ Base.@kwdef struct ebtelplusplus <: ebtel_version
     beta::Float64 = Epp_beta           # thermal flux limiting coefficient
     A_He::Float64 = Epp_A_He           # Helium abundance
     constant_c1::Bool = false          # whether to use a constant c1
-    k_B::Float64 = k_B_physical
+    boltzmann_correction::Float64 = (1 + (1+A_He)/(1+2*A_He))
 end
 
 

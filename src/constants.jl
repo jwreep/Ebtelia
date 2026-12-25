@@ -1,7 +1,7 @@
 using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass, ProtonMass, NewtonianConstantOfGravitation
 
 # Basic physics constants:
-const k_B_physical = ustrip(u"erg/K", BoltzmannConstant)
+const k_B = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
 const m_p = ustrip(u"g", ProtonMass)
 const G = ustrip(u"cm^3/g/s^2", NewtonianConstantOfGravitation)

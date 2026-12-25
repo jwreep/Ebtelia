@@ -17,8 +17,8 @@ function run_ebtel(p; dt=10.0)
         throw(ArgumentError("dt must be positive"))
     
     T0, n0 = calculate_initial_conditions(p)
+    u0 = initial_state(p.version, T0, n0, p)
     
-    u0 = initial_state(T0, n0, p)
     prob = ODEProblem(ebtel_equations!, u0, p.timespan, p)
     
     solution = solve(prob, Tsit5(); reltol=1e-8, abstol=1e-8,

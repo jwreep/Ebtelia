@@ -35,7 +35,7 @@ end
 Calculates the thermal conduction term for a given temperature, density, and loop length.
 """
 function thermal_conduction(temperature, density, params)
-    (; c2, kappa0, beta, k_B) = params.version
+    (; c2, kappa0, beta, boltzmann_correction) = params.version
 
     F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / params.L
     if params.conduction == :classical
@@ -63,7 +63,7 @@ function ebtel_equations!(du, u, p, t)
     # u[2] -> average coronal number density
     # u[3] -> average coronal temperature
     
-    (; c2, c3, k_B) = p.version
+    (; c2, c3, boltzmann_correction) = p.version
     c1 = calculate_c1(p.version, p, u[3], u[2])
     
     # radiation:
@@ -95,13 +95,13 @@ function ebtel_equations!(du, u, p, t)
             beam_flux = calculate_beam_flux(event, t)
             if beam_flux > 0
                 mean_energy = event.mean_energy * keV_to_erg
-                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - (0.5*μ*v0^2 + 1.5*k_B*u[3])/mean_energy)
+                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - (0.5*μ*v0^2 + 1.5*boltzmann_correction*k_B*u[3])/mean_energy)
                 du[2] -= beam_flux / (mean_energy*p.L)
             end
         end
         
     else
-        du[2] = -(c2*(gamma-1))/(2*gamma*c3*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+        du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
         
         # non-thermal electron beam
         for event in p.beam_events
@@ -109,8 +109,8 @@ function ebtel_equations!(du, u, p, t)
             if beam_flux > 0
                 mean_energy = event.mean_energy * keV_to_erg
         
-                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*k_B*u[3]/mean_energy)
-                du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(k_B*u[3]))
+                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*boltzmann_correction*k_B*u[3]/mean_energy)
+                du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(boltzmann_correction*k_B*u[3]))
             end
         end
     end
@@ -170,9 +170,9 @@ end
 Calculates the gravitational scale height of a coronal loop at a given temperature.
 """
 function calculate_scale_height(temperature, params)
-    (; k_B) = params.version
+    (; boltzmann_correction) = params.version
     average_mass = calculate_average_ion_mass(params)
-    return (2*k_B*temperature)/(average_mass*g_sun)
+    return (2*boltzmann_correction*k_B*temperature)/(average_mass*g_sun)
 end
 
 
@@ -184,68 +184,39 @@ end
 function calculate_c1(version::ebtel1, params, T, n)
     return version.c1
 end
-function calculate_c1(version::ebtel2, params, T, n)
-    
-    (; c2, kappa0, constant_c1) = params.version
-    
-    if constant_c1
-        return version.c1
-    end
-    
-    gravity_factor = calculate_gravity_exp_factor(T, params)^2
-    
-    Λ = emissivity(T; rad_losses = params.rad_losses)
-    Λ_ratio = emissivity(T; rad_losses=simple) / Λ
-    
-    c1_eq = 2 * gravity_factor * Λ_ratio
-    c1_rad = 0.6 * gravity_factor * Λ_ratio
-    
-    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) / (7 * c1_eq * params.L^2 * Λ)
-    n_squared_ratio = n^2 / n_eq_squared
-    
-    if( n_squared_ratio >= 1 )
-        return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
-    elseif( n_squared_ratio < 1 )
-        return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
-    else
-        return version.c1
-    end
-    
-end
-function calculate_c1(version::ebtel3, params, T, n)
-    
-    (; c2, kappa0, constant_c1) = params.version
-    
-    if constant_c1
-        return version.c1
-    end
-    
-    gravity_factor = calculate_gravity_exp_factor(T, params)^2
-    
-    Λ = emissivity(T; rad_losses = params.rad_losses)
-    Λ_ratio = emissivity(T; rad_losses=simple) / Λ
-    
-    c1_eq = 2 * gravity_factor * Λ_ratio
-    c1_rad = 0.6 * gravity_factor * Λ_ratio
-    
-    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) / (7 * c1_eq * params.L^2 * Λ)
-    n_squared_ratio = n^2 / n_eq_squared
-    
-    if( n_squared_ratio >= 1 )
-        return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
-    elseif( n_squared_ratio < 1 )
-        return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
-    else
-        return version.c1
-    end
-    
-end
+function calculate_c1(version::Union{ebtel2, ebtel3}, params, T, n)
 
+    (; c2, kappa0, constant_c1) = params.version
+    
+    if constant_c1
+        return version.c1
+    end
+    
+    gravity_factor = calculate_gravity_exp_factor(T, params)^2
+    
+    Λ = emissivity(T; rad_losses = params.rad_losses)
+    Λ_ratio = emissivity(T; rad_losses=simple) / Λ
+    
+    c1_eq = 2 * gravity_factor * Λ_ratio
+    c1_rad = 0.6 * gravity_factor * Λ_ratio
+    
+    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) / (7 * c1_eq * params.L^2 * Λ)
+    n_squared_ratio = n^2 / n_eq_squared
+    
+    if( n_squared_ratio >= 1 )
+        return (2*c1_eq + c1_rad*(n_squared_ratio-1)) / (1+n_squared_ratio)
+    elseif( n_squared_ratio < 1 )
+        return (2*c1_eq + 6*(1/n_squared_ratio - 1) ) / ( 1 + 1/n_squared_ratio )
+    else
+        return version.c1
+    end
+    
+end
 
 
 function calculate_n0v0μ(u, params; beam_flux=0.0)
 
-    (; c2, c3, k_B, A_He) = params.version
+    (; c2, c3, boltzmann_correction, A_He) = params.version
     _, n, T = u
     #μ = m_p * (1+4*A_He)/(1+2*A_He)   # the EBTEL-3 IDL has μ = 1.3 * m_p
     μ = (1 + 4*A_He) * m_p
@@ -258,14 +229,14 @@ function calculate_n0v0μ(u, params; beam_flux=0.0)
     F0 = thermal_conduction(T, n, params)
     
     T0 = (c3/c2) * T
-    b = (4*gamma*k_B*T0)/(μ*(gamma-1)) 
+    b = (4*gamma*boltzmann_correction*k_B*T0)/(μ*(gamma-1)) 
         
     n0 = n * (c2/c3) * gravity_factor
     q = 2 * (F0 - beam_flux + c1 * R_c)/(μ * n0)
     Δ = q^2 / 4 + b^3 / 27
     v_c = cbrt(-q/2 + sqrt(Δ)) + cbrt(-q/2 - sqrt(Δ))
     
-    κ = 1.5*μ/(2*gamma*k_B*T0)
+    κ = 1.5*μ/(2*gamma*boltzmann_correction*k_B*T0)
     f(v) = v^3 + b*v + q*exp(-κ*v^2)
     
     lower_val, upper_val = minmax(0.0, v_c)

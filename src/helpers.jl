@@ -9,17 +9,33 @@ end
 
 
 """
-    initial_state(temperature, density, params)
+    initial_state(version::Union{ebtel1, ebtel2, ebtel3}, temperature, density, params)
     
-Creates a vector of [pressure, density, temperature] using the ideal gas law. 
+Creates a vector of [pressure, density, temperature] using the ideal gas law,
+for a single fluid model.
 
 Used in the setup of a simulation, and not meant to be user-facing.
 """
-function initial_state(temperature, density, params)
-    (; k_B) = params.version
-    pressure = 2 * k_B * density * temperature
+function initial_state(version::Union{ebtel1, ebtel2, ebtel3}, temperature, density, params)
+    (; boltzmann_correction) = version
+    pressure = 2 * boltzmann_correction * k_B * density * temperature
     return [pressure, density, temperature]
 end
+"""
+    initial_state(version::ebtelplusplus, temperature, density, params)
+    
+Creates a vector of pressures, density, and temperatures using the ideal gas law,
+for a two-fluid model.  The electron and ion temperatures are assumed to be initially equilibrated.
+
+Used in the setup of a simulation, and not meant to be user-facing.
+"""
+function initial_state(version::ebtelplusplus, temperature, density, params)
+    (; boltzmann_correction) = version
+    pressure_i = boltzmann_correction * k_B * density * temperature
+    pressure_e = k_B * density * temperature
+    return [pressure_e, pressure_i, density, temperature, temperature]
+end
+
 
 
 """
@@ -140,13 +156,13 @@ end
 
 function calculate_apex_density(version::ebtel1, u, params)
     _, n, _ = u
-    (; c2) = params.version
+    (; c2) = version
     
     return (n*c2)
 end
 function calculate_apex_density(version::ebtel2, u, params)
     _, n, T = u
-    (; c2) = params.version
+    (; c2) = version
     
     λ = calculate_scale_height(T, params)
     
@@ -154,7 +170,7 @@ function calculate_apex_density(version::ebtel2, u, params)
 end
 function calculate_apex_density(version::ebtel3, u, params)
     _, n, T = u
-    (; c2) = params.version
+    (; c2) = version
     
     λ = calculate_scale_height(T, params)
     
@@ -186,7 +202,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
     
-    (; c2, c3, kappa0, k_B) = params.version
+    (; c2, c3, kappa0, boltzmann_correction) = params.version
     
     P, n, T = u
     c1 = calculate_c1(params.version, params, T, n)
@@ -227,7 +243,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
         
             a = kappa0 * temperature * sqrt(temperature)
             
-            density_squared = (P/(2*k_B*temperature))^2
+            density_squared = (P/(2*boltzmann_correction*k_B*temperature))^2
                         
             c = -density_squared * emissivity(temperature; rad_losses = params.rad_losses)
             
@@ -248,7 +264,7 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
         end
     else
         
-        J_0 = (c2*(1-gamma))/(2*c3*gamma*k_B*T)*(F_0 + R_TR)
+        J_0 = (c2*(1-gamma))/(2*c3*gamma*boltzmann_correction*k_B*T)*(F_0 + R_TR)
         
         in_equilibrium = abs(F_0 + R_TR) < 1e-9 * (abs(F_0) + R_TR)
         
@@ -262,16 +278,16 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
             end
             
             # static equilibrium
-            DEM_se = sqrt(kappa0/(14*sqrt(temperature)*Λ)) * P / k_B
+            DEM_se = sqrt(kappa0/(14*sqrt(temperature)*Λ)) * P / (k_B*boltzmann_correction)
 
             if in_equilibrium
                 DEM_TR[i] = DEM_se
             else
                 # the "strong condensation" case
-                DEM_con = -(2.0*gamma*k_B*J_0)/((gamma-1)*Λ)
+                DEM_con = -(2.0*gamma*boltzmann_correction*k_B*J_0)/((gamma-1)*Λ)
             
                 # the "strong evaporation" case
-                DEM_ev = ((gamma-1)*kappa0 * P^2)/(8*gamma*k_B^3*J_0*sqrt(temperature))
+                DEM_ev = ((gamma-1)*kappa0 * P^2)/(8*gamma*(boltzmann_correction*k_B)^3*J_0*sqrt(temperature))
 
                 DEM_TR[i] = 2.0*(F_0*DEM_ev - (F_0*R_TR)/(F_0+R_TR)*DEM_se + R_TR*DEM_con) / (F_0 + R_TR - (F_0*R_TR)/(F_0+R_TR) )
             end
