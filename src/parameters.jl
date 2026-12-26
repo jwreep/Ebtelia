@@ -174,7 +174,7 @@ function Base.show(io::IO, p::Params)
     println(io, "Params(version=", nameof(typeof(p.version)), ", L=", p.L, ", ", length(p.events), " events)")
 end
 
-Base.@kwdef struct simulation_results
+Base.@kwdef struct single_fluid_simulation_results
     density::Vector{Float64}
     temperature::Vector{Float64}
     pressure::Vector{Float64}
@@ -182,6 +182,23 @@ Base.@kwdef struct simulation_results
     apex_density::Vector{Float64}
     apex_temperature::Vector{Float64}
     apex_pressure::Vector{Float64}
+    time::Vector{Float64}
+    solution                # the raw solution to the ODE
+    params::Params          # the params configuration used to solve
+    dt::Float64
+end
+Base.@kwdef struct two_fluid_simulation_results
+    density::Vector{Float64}
+    electron_temperature::Vector{Float64}
+    ion_temperature::Vector{Float64}
+    electron_pressure::Vector{Float64}
+    ion_pressure::Vector{Float64}
+    velocity::Vector{Float64}
+    apex_density::Vector{Float64}
+    apex_electron_temperature::Vector{Float64}
+    apex_ion_temperature::Vector{Float64}
+    apex_electron_pressure::Vector{Float64}
+    apex_ion_pressure::Vector{Float64}
     time::Vector{Float64}
     solution                # the raw solution to the ODE
     params::Params          # the params configuration used to solve

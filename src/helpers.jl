@@ -129,28 +129,41 @@ end
 A helper function to calculate the velocity at a given time.
  (not meant to be user-facing: see the `velocity` function)
 """
-function calculate_velocity(u, params, time)
-    
-    if typeof(params.version) == ebtel3
-        total_beam_flux = 0.0
-        for event in params.beam_events
-            total_beam_flux += calculate_beam_flux(event, time)
-        end
-        _, v0, _ = calculate_n0v0μ(u, params; beam_flux = total_beam_flux)
-        return v0
-    else
-        P, n, T = u
-        c1 = calculate_c1(params.version, params, T, n)
+function calculate_velocity(version::Union{ebtel1, ebtel2}, u, params, time)
+    P, n, T = u
+    c1 = calculate_c1(params.version, params, T, n)
         
-        # radiation:
-        R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
+    # radiation:
+    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
 
-        # thermal conduction:
-        F_0 = thermal_conduction(T, n, params)
+    # thermal conduction:
+    F_0 = thermal_conduction(T, n, params)
         
-        return ((1-gamma)/gamma) * (F_0 + R_TR) / P
-    end
+    return ((1-gamma)/gamma) * (F_0 + R_TR) / P
 end
+function calculate_velocity(version::ebtel3, u, params, time)
+    total_beam_flux = 0.0
+    for event in params.beam_events
+        total_beam_flux += calculate_beam_flux(event, time)
+    end
+    _, v0, _ = calculate_n0v0μ(u, params; beam_flux = total_beam_flux)
+    return v0
+end
+function calculate_velocity(version::ebtelplusplus, u, params, time)
+    P_e, P_i, n, T_e, T_i = u
+    c1 = calculate_c1(params.version, params, T_e, T_i, n)
+    
+    # radiation:
+    R_TR = c1 * n^2 * emissivity(T_e; rad_losses = params.rad_losses) * params.L
+
+    # thermal conduction:
+    F_e = electron_thermal_conduction(T_e, n, params)
+    F_i = ion_thermal_conduction(T_i, n, params)
+        
+    return ((1-gamma)/gamma) * (F_e + F_i + R_TR) / (P_e + P_i)
+
+end
+
 
 
 function calculate_apex_temperature(version::Union{ebtel1, ebtel2, ebtel3}, u, params)
@@ -368,12 +381,12 @@ function create_results_structure(version::Union{ebtel1, ebtel2, ebtel3}, soluti
     P = states[1,:]
     n = states[2,:]
     T = states[3,:]
-    v = [calculate_velocity(u, params, time[i]) for (i, u) in enumerate(states.u)]
+    v = [calculate_velocity(version, u, params, time[i]) for (i, u) in enumerate(states.u)]
     n_a = [calculate_apex_density(version, u, params) for u in states.u]
     T_a = [calculate_apex_temperature(version, u, params) for u in states.u]
     P_a = [calculate_apex_pressure(version, u, params) for u in states.u]
     
-    return simulation_results(
+    return single_fluid_simulation_results(
         density = n, 
         temperature = T, 
         pressure = P, 
@@ -402,12 +415,16 @@ function create_results_structure(version::ebtelplusplus, solution, params, dt)
     n = states[3,:]
     T_e = states[4,:]
     T_i = states[5,:]
-    v = [calculate_velocity(u, params, time[i]) for (i, u) in enumerate(states.u)]
+    v = [calculate_velocity(version, u, params, time[i]) for (i, u) in enumerate(states.u)]
     n_a = [calculate_apex_density(version, u, params) for u in states.u]
-    T_a_e, T_a_i = [calculate_apex_temperature(version, u, params) for u in states.u]
-    P_a_e, P_a_i = [calculate_apex_pressure(version, u, params) for u in states.u]
-    
-    return simulation_results(
+    T_apex = [calculate_apex_temperature(version, u, params) for u in states.u]
+    T_a_e = first.(T_apex)
+    T_a_i = last.(T_apex)
+    P_apex = [calculate_apex_pressure(version, u, params) for u in states.u]
+    P_a_e = first.(T_apex)
+    P_a_i = last.(T_apex)
+
+    return two_fluid_simulation_results(
         density = n, 
         electron_temperature = T_e, 
         ion_temperature = T_i,
