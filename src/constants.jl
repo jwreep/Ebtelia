@@ -1,10 +1,11 @@
-using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass, ProtonMass, NewtonianConstantOfGravitation
+using PhysicalConstants.CODATA2022: BoltzmannConstant, ElectronMass, ProtonMass, NewtonianConstantOfGravitation, ElementaryCharge
 
 # Basic physics constants:
 const k_B = ustrip(u"erg/K", BoltzmannConstant)
 const m_e = ustrip(u"g", ElectronMass)
 const m_p = ustrip(u"g", ProtonMass)
 const G = ustrip(u"cm^3/g/s^2", NewtonianConstantOfGravitation)
+const q_e = ustrip(u"C", ElementaryCharge) * 10 * ustrip(u"m/s", 1u"c") # Unitful doesn't support statC directly
 const M_sun = 1.988416e33
 const R_sun = 6.957e10
 const g_sun = G * M_sun / R_sun^2
@@ -12,6 +13,7 @@ const gamma = 5/3   # the adiabatic index = 5/3 for ideal gas
 
 # Conversions:
 const keV_to_erg = ustrip(u"erg",1u"keV")
+const K_to_eV = ustrip(u"eV/K", BoltzmannConstant)
 
 # Radiative loss constants:
 

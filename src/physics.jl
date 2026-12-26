@@ -256,6 +256,35 @@ function calculate_n0v0μ(u, params; beam_flux=0.0)
 end
 
 
+function calculate_collision_frequency(electron_temperature, ion_temperature, density, params)
+    
+    (; A_He) = params.version
+    
+    T_e = electron_temperature * K_to_eV
+    T_i = ion_temperature * K_to_eV
+        
+    ion_density = density * (1 + A_He) / (1 + 2*A_He)
+    
+    # Calculate the electron-ion Coulomb log λ_ei
+    # From NRL plasma formulary 2023, assumes Z = 1 (pure hydrogen plasma)
+    Z = 1  # being explicit in case want to update later
+    
+    if T_e < (T_i * m_e / m_p)
+        λ_ei = 16.0 - 0.5*log(ion_density) - 2.0*log(Z) + 1.5*log(T_i)
+    elseif T_e < (10.0 * Z^2) 
+        λ_ei = 23.0 - 0.5*log(density) - log(Z) + 1.5*log(T_e)
+    else
+        λ_ei = 24.0 - 0.5*log(density) + log(T_e)
+    end
+    
+    # This differs from Barnes et al 2016a by a factor of 2.  See the appendix of that paper,
+    # where the authors explicitly note that this was a design decision.  We follow the 
+    # NRL plasma formulary here, so the equilibration timescale will differ.
+    return (8*sqrt(2*π)/3) * (Z^2 * q_e^4 * sqrt(m_e) * ion_density * λ_ei) / (m_p * sqrt(k_B*electron_temperature) * k_B * electron_temperature)
+        
+end
+
+
 """
     ebtel_equations!(du, u, p, t)
     
