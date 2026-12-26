@@ -81,79 +81,6 @@ end
 
 
 """
-    ebtel_equations!(du, u, p, t)
-    
-The definition of the basic EBTEL equations solved by the code, following Klimchuk
-et al 2008.  
-
-Not meant to be user-facing.
-"""
-function ebtel_equations!(du, u, p, t)
-    # u[1] -> average coronal pressure
-    # u[2] -> average coronal number density
-    # u[3] -> average coronal temperature
-    
-    (; c2, c3, boltzmann_correction) = p.version
-    c1 = calculate_c1(p.version, p, u[3], u[2])
-    
-    # radiation:
-    R_c = u[2]^2 * emissivity(u[3]; rad_losses = p.rad_losses)
-    
-    # thermal conduction:
-    F_0 = thermal_conduction(u[3], u[2], p)
-    
-    # heating:
-    Q = calculate_heating_rate(p, t)
-        
-    # the derivatives:
-    du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
-    
-    if typeof(p.version) == ebtel3
-        # version 3 modifies the pressure and density equations to account for kinetic energy
-        
-        # non-thermal electron beam
-        total_beam_flux = 0.0
-        for event in p.beam_events
-            total_beam_flux += calculate_beam_flux(event, t)
-        end
-        
-        n0, v0, μ = calculate_n0v0μ(u, p; beam_flux=total_beam_flux)
-        du[1] -= (gamma-1)*n0*μ*v0^3/p.L
-        du[2] = n0*v0/p.L
-
-        for event in p.beam_events
-            beam_flux = calculate_beam_flux(event, t)
-            if beam_flux > 0
-                mean_energy = event.mean_energy * keV_to_erg
-                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - (0.5*μ*v0^2 + 1.5*boltzmann_correction*k_B*u[3])/mean_energy)
-                du[2] -= beam_flux / (mean_energy*p.L)
-            end
-        end
-        
-    else
-        du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
-        
-        # non-thermal electron beam
-        for event in p.beam_events
-            beam_flux = calculate_beam_flux(event, t)
-            if beam_flux > 0
-                mean_energy = event.mean_energy * keV_to_erg
-        
-                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*boltzmann_correction*k_B*u[3]/mean_energy)
-                du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(boltzmann_correction*k_B*u[3]))
-            end
-        end
-    end
-    
-    du[3] = u[3] * ( du[1]/u[1] - du[2]/u[2] )
-
-    # no need to return anything -- the ODE solver parses this automatically
-    return nothing
-
-end
-
-
-"""
     calculate_initial_conditions(parameters; max_iterations=100)
     
 Calculates the initial conditions.
@@ -294,7 +221,7 @@ function calculate_n0v0μ(u, params; beam_flux=0.0)
     μ = (1 + 4*A_He) * m_p
     
     # the EBTEL-3 IDL has this hard coded at exp(7.4839e-5·L/T) for some reason...
-    gravity_factor = calculate_gravity_exp_factor(T, params)
+    gravity_factor = calculate_gravity_exp_factor(params.version, T, params)
     
     c1 = calculate_c1(params.version, params, T, n)
     R_c = n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
@@ -326,4 +253,128 @@ function calculate_n0v0μ(u, params; beam_flux=0.0)
     
     return n0, v0, μ
     
+end
+
+
+"""
+    ebtel_equations!(du, u, p, t)
+    
+The definition of the single fluid EBTEL equations solved by the code, following Klimchuk
+et al 2008.  
+
+Not meant to be user-facing.
+"""
+function ebtel_equations!(du, u, p, t)
+    # u[1] -> average coronal pressure
+    # u[2] -> average coronal number density
+    # u[3] -> average coronal temperature
+    
+    (; c2, c3, boltzmann_correction) = p.version
+    c1 = calculate_c1(p.version, p, u[3], u[2])
+    
+    # radiation:
+    R_c = u[2]^2 * emissivity(u[3]; rad_losses = p.rad_losses)
+    
+    # thermal conduction:
+    F_0 = thermal_conduction(u[3], u[2], p)
+    
+    # heating:
+    Q = calculate_heating_rate(p.version, p, t)
+        
+    # the derivatives:
+    du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
+    
+    if typeof(p.version) == ebtel3
+        # version 3 modifies the pressure and density equations to account for kinetic energy
+        
+        # non-thermal electron beam
+        total_beam_flux = 0.0
+        for event in p.beam_events
+            total_beam_flux += calculate_beam_flux(event, t)
+        end
+        
+        n0, v0, μ = calculate_n0v0μ(u, p; beam_flux=total_beam_flux)
+        du[1] -= (gamma-1)*n0*μ*v0^3/p.L
+        du[2] = n0*v0/p.L
+
+        for event in p.beam_events
+            beam_flux = calculate_beam_flux(event, t)
+            if beam_flux > 0
+                mean_energy = event.mean_energy * keV_to_erg
+                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - (0.5*μ*v0^2 + 1.5*boltzmann_correction*k_B*u[3])/mean_energy)
+                du[2] -= beam_flux / (mean_energy*p.L)
+            end
+        end
+        
+    else
+        du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+        
+        # non-thermal electron beam
+        for event in p.beam_events
+            beam_flux = calculate_beam_flux(event, t)
+            if beam_flux > 0
+                mean_energy = event.mean_energy * keV_to_erg
+        
+                du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*boltzmann_correction*k_B*u[3]/mean_energy)
+                du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(boltzmann_correction*k_B*u[3]))
+            end
+        end
+    end
+    
+    du[3] = u[3] * ( du[1]/u[1] - du[2]/u[2] )
+
+    # no need to return anything -- the ODE solver parses this automatically
+    return nothing
+
+end
+"""
+    ebtel_equations!(du, u, p, t)
+    
+The definition of the two-fluid EBTEL equations solved by the code, following Barnes
+et al 2016a.  
+
+Not meant to be user-facing.
+"""
+function ebtel_equations!(version::ebtelplusplus, du, u, p, t)
+    # u[1] -> average coronal electron pressure
+    # u[2] -> average coronal ion pressure
+    # u[3] -> average coronal number density
+    # u[4] -> average coronal electron temperature
+    # u[5] -> average coronal ion temperature 
+        
+    (; c2, c3, boltzmann_correction) = p.version
+    c1 = calculate_c1(p.version, p, u[4], u[5], u[3])
+        
+    # radiation:
+    R_c = u[3]^2 * emissivity(u[4]; rad_losses = p.rad_losses)
+    
+    # thermal conduction:
+    F_e = electron_thermal_conduction(u[4], u[3], p)
+    F_i = ion_thermal_conduction(u[5], u[3], p)
+    
+    # heating:
+    Q_e, Q_i = calculate_heating_rate(p.version, p, t)
+        
+    # the derivatives:
+    du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
+    
+    du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+        
+    # non-thermal electron beam
+    for event in p.beam_events
+        beam_flux = calculate_beam_flux(event, t)
+        if beam_flux > 0
+            mean_energy = event.mean_energy * keV_to_erg
+        
+            du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*boltzmann_correction*k_B*u[3]/mean_energy)
+            du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(boltzmann_correction*k_B*u[3]))
+        end
+    end
+    
+    du[4] = u[4] * ( du[1]/u[1] - du[3]/u[3] )
+    du[5] = u[5] * ( du[2]/u[2] - du[3]/u[3] )
+
+    # no need to return anything -- the ODE solver parses this automatically
+    return nothing
+
 end

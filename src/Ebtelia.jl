@@ -27,7 +27,6 @@ function run_ebtel(p; dt=10.0)
                 )
 
     return create_results_structure(p.version, solution, p, dt)
-    
 end
 
 end # module Ebtelia

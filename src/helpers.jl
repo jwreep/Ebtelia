@@ -1,14 +1,4 @@
 """
-    derived(g, solution, parameters)
-
-A function for zipping up solutions for derived quantities like velocity or DEM
-"""
-function derived(g, solution, parameters)
-    [g(u, parameters) for u in solution.u]
-end
-
-
-"""
     initial_state(version::Union{ebtel1, ebtel2, ebtel3}, temperature, density, params)
     
 Creates a vector of [pressure, density, temperature] using the ideal gas law,
@@ -63,29 +53,45 @@ function event_times(events, beam_events, timespan)
 end
 
 
+
+function heating_envelope(event, current_time)
+    
+    end_time = event.start + event.duration
+    if current_time < event.start || current_time >= end_time
+        return 0.0
+    end
+            
+    rise_end = event.start + event.rise_duration
+    decay_start = event.start + event.duration - event.decay_duration
+
+    if current_time < rise_end
+        return (current_time - event.start) / event.rise_duration
+    elseif current_time < decay_start
+        return 1.0
+    else
+        return (end_time - current_time) / event.decay_duration
+    end
+
+end
 """
 """
-function calculate_heating_rate(params, current_time)
+function calculate_heating_rate(version::Union{ebtel1, ebtel2, ebtel3}, params, current_time)
     total_heat = params.Q0
     for event in params.events
-        
-        end_time = event.start + event.duration
-        if current_time > end_time
-            continue
-        end
-        
-        rise_end = event.start + event.rise_duration
-        decay_start = event.start + event.duration - event.decay_duration
-        
-        if current_time >= event.start && current_time < rise_end
-            total_heat += (current_time - event.start) * (event.peak / event.rise_duration)
-        elseif current_time >= rise_end && current_time < decay_start
-            total_heat += event.peak
-        elseif current_time >= decay_start && current_time < end_time
-            total_heat += event.peak * (end_time - current_time) / event.decay_duration
-        end
+        total_heat += event.peak * heating_envelope(event, current_time)
     end
     return total_heat
+end
+function calculate_heating_rate(version::ebtelplusplus, params, current_time)
+    electron_heat = params.Q0 * params.partition0
+    ion_heat = params.Q0 * (1 - params.partition0)
+    for event in params.events
+        
+        envelope = heating_envelope(event, current_time)
+        electron_heat += event.peak * envelope * event.partition
+        ion_heat += event.peak * envelope * (1 - event.partition)
+    end
+    return electron_heat, ion_heat
 end
 
 

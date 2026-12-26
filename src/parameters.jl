@@ -139,6 +139,8 @@ end
 Base.@kwdef struct Params
     L::Float64 = 5e9                                      # Loop HALF-length [cm]
     Q0::Float64 = 1e-5                                    # Loop-averaged background heating rate [erg/s/cm^3]
+    partition0::Float64 = 1.0                             # partition of background heating between electrons and ions
+                                                             # only used in two-fluid calculations
     events::Vector{heating_event} = heating_event[]       # no heating events by default, append to this vector
     rad_losses::loss_table = loss_table()                 # radiative loss rate, default to power law fits in Klimchuk et al 2008
     timespan::Tuple{Float64, Float64} = (0.0, 1e3)        # the time range to solve [s]
@@ -147,16 +149,18 @@ Base.@kwdef struct Params
     version::ebtel_version = ebtel1()                     # What version of EBTEL to use
     initial_state::Union{Nothing, Tuple{Float64, Float64}} = nothing   # initial (T0, n0), or nothing to compute it
 
-    function Params(L, Q0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
+    function Params(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
             throw(ArgumentError("The background heating rate cannot be negative"))
+        (partition0 >= 0 && partition0 <= 1.0) ||
+            throw(ArgumentError("The background heating partition must be between 0 and 1 inclusive"))
         timespan[1] < timespan[2] ||
             throw(ArgumentError("The timespan must go forward in time!"))
         conduction in (:classical, :saturated,) ||
             throw(ArgumentError("The conduction calculation must be either :saturated or :classical"))
-        return new(L, Q0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
+        return new(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
     end
 end
 
