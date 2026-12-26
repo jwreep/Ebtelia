@@ -96,7 +96,11 @@ function calculate_initial_conditions(params; max_iterations=100)
     T_0 = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
     n_0 = sqrt( params.Q0 / ( (1+c1) * emissivity(T_0; rad_losses = params.rad_losses) ) )
     for _ in 1:max_iterations
-        c1 = calculate_c1(params.version, params, T_0, n_0)
+        if typeof(params.version) == ebtelplusplus
+            c1 = calculate_c1(params.version, params, T_0, T_0, n_0)
+        else
+            c1 = calculate_c1(params.version, params, T_0, n_0)
+        end
         T_new = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
         n_new = sqrt( params.Q0 / ( (1+c1) * emissivity(T_new; rad_losses = params.rad_losses) ) )
         
@@ -286,14 +290,14 @@ end
 
 
 """
-    ebtel_equations!(du, u, p, t)
+    ebtel_equations!(version::Union{ebtel1, ebtel2, ebtel3}, du, u, p, t)
     
 The definition of the single fluid EBTEL equations solved by the code, following Klimchuk
 et al 2008.  
 
 Not meant to be user-facing.
 """
-function ebtel_equations!(du, u, p, t)
+function ebtel_equations!(version::Union{ebtel1, ebtel2, ebtel3}, du, u, p, t)
     # u[1] -> average coronal pressure
     # u[2] -> average coronal number density
     # u[3] -> average coronal temperature
@@ -357,7 +361,7 @@ function ebtel_equations!(du, u, p, t)
 
 end
 """
-    ebtel_equations!(du, u, p, t)
+    ebtel_equations!(version::ebtelplusplus, du, u, p, t)
     
 The definition of the two-fluid EBTEL equations solved by the code, following Barnes
 et al 2016a.  
@@ -371,7 +375,7 @@ function ebtel_equations!(version::ebtelplusplus, du, u, p, t)
     # u[4] -> average coronal electron temperature
     # u[5] -> average coronal ion temperature 
         
-    (; c2, c3, boltzmann_correction) = p.version
+    (; c2, c3) = p.version
     c1 = calculate_c1(p.version, p, u[4], u[5], u[3])
         
     # radiation:
@@ -383,23 +387,34 @@ function ebtel_equations!(version::ebtelplusplus, du, u, p, t)
     
     # heating:
     Q_e, Q_i = calculate_heating_rate(p.version, p, t)
-        
-    # the derivatives:
-    du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
     
-    du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
-        
+    # collisions
+    ν_ei = calculate_collision_frequency(u[4], u[5], u[3], p)
+    
+    #ψ_c = ((k_B * p.L) / (gamma-1)) * u[3] * ν_ei * (u[5] - u[4])
+    ξ = u[1] / u[2]
+    ψ_TR = (F_e - ξ * F_i + c1 * R_c * p.L)/(1 + ξ)
+    
+    du[1] = 0.0
+    du[3] = 0.0
     # non-thermal electron beam
     for event in p.beam_events
         beam_flux = calculate_beam_flux(event, t)
         if beam_flux > 0
+            ψ_TR -= beam_flux / (1 + ξ)
             mean_energy = event.mean_energy * keV_to_erg
         
-            du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*boltzmann_correction*k_B*u[3]/mean_energy)
-            du[2] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(2*gamma*c3))*mean_energy/(boltzmann_correction*k_B*u[3]))
+            du[1] += (gamma-1)*(beam_flux/p.L)*(1 - 1.5*k_B*u[4]/mean_energy)
+            du[3] -= (beam_flux/(mean_energy*p.L))*(1 - ((c2*(gamma-1))/(gamma*c3))*mean_energy/(k_B*u[4]))
         end
     end
     
+    # the derivatives:
+    du[1] += (gamma-1) * (Q_e + ψ_TR/p.L - R_c * (1+c1) ) + k_B * u[3] * ν_ei * (u[5] - u[4])
+    du[2] = (gamma-1) * (Q_i - ψ_TR/p.L) + k_B * u[3] * ν_ei * (u[4] - u[5])
+    
+    du[3] += (c2*(gamma-1))/(c3*gamma*p.L*k_B*u[4]) * (ψ_TR - F_e - c1*R_c*p.L)
+
     du[4] = u[4] * ( du[1]/u[1] - du[3]/u[3] )
     du[5] = u[5] * ( du[2]/u[2] - du[3]/u[3] )
 
