@@ -1,5 +1,7 @@
 using Documenter, Ebtelia
 
+ENV["GKSwstype"] = "100"
+
 makedocs(
     sitename = "Ebtelia",
     pages = [
