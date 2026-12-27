@@ -1,0 +1,6 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Ebtelia = "0d685509-234e-4a73-b3b0-f807fdcee2e4"
+
+[sources]
+Ebtelia = {path = ".."}
