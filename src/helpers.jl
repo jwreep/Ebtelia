@@ -224,20 +224,20 @@ end
 """
     calculate_DEM_at_time(u, params)
 """
-function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_method=true)
+function calculate_DEM_at_time(version::Union{ebtel1,ebtel2,ebtel3}, u, params; T_bins=range(4, 8.5; step=0.01), new_method=true)
     if !isempty(params.beam_events)
         @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
     end
     
-    (; c2, c3, kappa0, boltzmann_correction) = params.version
+    (; c2, c3, kappa0, boltzmann_correction) = version
     
     P, n, T = u
-    c1 = calculate_c1(params.version, params, T, n)
+    c1 = calculate_c1(version, params, T, n)
     
-    if typeof(params.version) != ebtel1 
+    if typeof(version) != ebtel1 
         # in version 2 and up, the DEM uses the TR pressure, not the coronal-average pressure
         # this redefines P -> P_TR
-        P *= calculate_gravity_exp_factor(T, params)
+        P *= calculate_gravity_exp_factor(version, T, params)
     end
     
     total_coronal_DEM = 2 * params.L * n^2
@@ -325,6 +325,111 @@ function calculate_DEM_at_time(u, params; T_bins=range(4, 8.5; step=0.01), new_m
     return DEM_TR, DEM_corona, DEM_TR .+ DEM_corona
     
 end
+function calculate_DEM_at_time(version::ebtelplusplus, u, params; T_bins=range(4, 8.5; step=0.01), new_method=true)
+    if !isempty(params.beam_events)
+        @warn "Transition region DEM is not reliable when non-thermal beams are included" maxlog=1
+    end
+    
+    (; c2, c3, kappa_e, kappa_i, boltzmann_correction) = version
+    
+    P_e, P_i, n, T_e, T_i = u
+    c1 = calculate_c1(version, params, T_e, T_i, n)
+
+    P = (P_e + P_i) * calculate_gravity_exp_factor(version, T_e, T_i, params)
+
+    total_coronal_DEM = 2 * params.L * n^2
+    DEM_corona = zeros(Float64, length(T_bins))
+    T_max = log10(T_e / c2)
+    
+    # the T_min bound is 0.74 in paper I, but it depends on c2: 
+    # c2 in version 1 is 0.87, so (2*0.87-1)=0.74
+    T_min = T_max + log10( (2*c2-1) )  
+    T_max_TR = log10(c3 * T_e / c2)
+    
+    dlogT = step(T_bins)
+    in_range = @. (T_bins >= T_min) & (T_bins <= T_max)
+    dT = @. 10^T_bins * log(10) * dlogT     # bin width in K
+    DEM_corona[in_range] .= total_coronal_DEM / sum(dT[in_range])
+    
+    # radiation:
+    R_TR = c1 * n^2 * emissivity(T_e; rad_losses = params.rad_losses) * params.L
+
+    # thermal conduction:
+    F_e = electron_thermal_conduction(T_e, n, params)
+    F_i = ion_thermal_conduction(T_i, n, params)
+
+    DEM_TR = zeros(Float64, length(T_bins))
+
+    ξ = P_e / P_i
+    ψ_TR = (F_e - ξ * F_i + R_TR)/(1 + ξ)
+
+    if new_method
+        b = (1+boltzmann_correction)* c2 * (F_e + R_TR - ψ_TR) / (c3 * T_e)
+        
+        for (i, T_bin) in enumerate(T_bins)
+            T_bin > T_max_TR && break
+            temperature = 10^T_bin
+        
+            a = (kappa_e + kappa_i) * temperature * sqrt(temperature)
+            
+            density_squared = (P/((1+boltzmann_correction)*k_B*temperature))^2
+                        
+            c = -density_squared * emissivity(temperature; rad_losses = params.rad_losses)
+            
+            discriminant = b^2 - 4*a*c
+            if discriminant < 0
+                continue
+            end
+            
+            dTds1 = (-b + sqrt(discriminant))/(2*a)
+            dTds2 = (-b - sqrt(discriminant))/(2*a)
+            dTds = max(dTds1, dTds2)
+            
+            if dTds <= 0
+                continue
+            end
+            
+            DEM_TR[i] = 2 * density_squared / dTds
+        end
+        
+    else
+        F_0 = F_e + F_i
+        
+        J_0 = c2*(1-gamma)/(c3*gamma*k_B*T_e) * (F_e + R_TR - ψ_TR)
+        
+        in_equilibrium = abs(F_0 + R_TR) < 1e-9 * (abs(F_0) + R_TR)
+        
+        for (i, T_bin) in enumerate(T_bins)
+            T_bin > T_max_TR && break
+            temperature = 10^T_bin
+            
+            Λ = emissivity(temperature; rad_losses = params.rad_losses)
+            if Λ <= 0
+                continue
+            end
+            
+            # static equilibrium
+            DEM_se = sqrt(2*(kappa_e + kappa_i)/(7*sqrt(temperature)*Λ)) * P / ((1 + boltzmann_correction)*k_B)
+            
+            if in_equilibrium
+                DEM_TR[i] = DEM_se
+            else
+                # the "strong condensation" case
+                DEM_con = -(gamma*(1 + boltzmann_correction)*k_B*J_0) / ((gamma-1)*Λ)
+                
+                # the "strong evaporation" case
+                DEM_ev = (gamma-1)*(kappa_e + kappa_i)*P^2 / (gamma*((1 + boltzmann_correction)*k_B)^3*J_0*sqrt(temperature))
+                
+                DEM_TR[i] = 2.0*(F_0*DEM_ev - (F_0*R_TR)/(F_0+R_TR)*DEM_se + R_TR*DEM_con) / (F_0 + R_TR - (F_0*R_TR)/(F_0+R_TR) )
+            end
+            
+        end
+
+    end
+
+    return DEM_TR, DEM_corona, DEM_TR .+ DEM_corona
+end
+
 
 
 function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothing, new_method=true)
@@ -344,8 +449,13 @@ function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothin
         throw(ArgumentError("Need at least one time to calculate the DEM"))
         
     for i in index
-        u = (results.pressure[i], results.density[i], results.temperature[i])
-        TR, corona, TR_plus_corona = calculate_DEM_at_time(u, results.params; T_bins=T_bins, new_method=new_method)
+        if typeof(results.params.version) == ebtelplusplus
+            u = (results.electron_pressure[i], results.ion_pressure[i], results.electron_density[i], results.electron_temperature[i], results.ion_temperature[i])
+        else
+            u = (results.pressure[i], results.density[i], results.temperature[i])
+        end
+
+        TR, corona, TR_plus_corona = calculate_DEM_at_time(results.params.version, u, results.params; T_bins=T_bins, new_method=new_method)
         DEM_TR .+= TR
         DEM_corona .+= corona
         total_DEM .+= TR_plus_corona
@@ -403,7 +513,7 @@ end
 
 function create_results_structure(version::ebtelplusplus, solution, params, dt)
 
-    (; A_He) = params.version
+    (; boltzmann_correction) = params.version
     
     # create the time range from user-specified dt
     t = range(params.timespan[1], params.timespan[2]; step=dt)
@@ -415,7 +525,7 @@ function create_results_structure(version::ebtelplusplus, solution, params, dt)
     P_e = states[1,:]
     P_i = states[2,:]
     n_e = states[3,:]
-    n_i = n_e * (1 + A_He) / (1 + 2*A_He)
+    n_i = n_e * boltzmann_correction
     T_e = states[4,:]
     T_i = states[5,:]
     v = [calculate_velocity(version, u, params, time[i]) for (i, u) in enumerate(states.u)]
