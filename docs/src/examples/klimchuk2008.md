@@ -75,7 +75,7 @@ This figure showed the same results, but with an alternative definition of the D
 ```@example K08
 plot(DEM.T_bins, DEM.DEM_total .* (10.0 .^ (DEM.T_bins)), xlims=(5.5, 7.0), 
      yscale=:log10, ylims=(1e24,1e28), 
-     xlabel="log T [K]", ylabel="DEM [cm⁻⁵]",
+     xlabel="log T [K]", ylabel="T * DEM [cm⁻⁵]",
      legend=false)
 
 savefig("k08_fig3.png"); nothing # hide

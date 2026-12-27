@@ -9,6 +9,8 @@ makedocs(
         "Installation" => "install.md",
         "Examples" => [
             "examples/index.md",
+            "examples/klimchuk2008.md",
+            "examples/cargill2012.md",
         ],
     ],
 )
