@@ -465,6 +465,12 @@ function calculate_DEM(results; T_bins=range(4, 8.5; step=0.01), timespan=nothin
     DEM_corona ./= n_steps
     total_DEM ./= n_steps
     
+    nan_zeros(v) = replace(v, 0.0 => NaN)
+    
+    DEM_TR = nan_zeros(DEM_TR)
+    DEM_corona = nan_zeros(DEM_corona)
+    total_DEM = nan_zeros(total_DEM)
+    
     return differential_emission_measure(DEM_TR, DEM_corona, total_DEM, collect(T_bins))
     
 end
