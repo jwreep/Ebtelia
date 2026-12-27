@@ -11,8 +11,9 @@ function plot_sim(results)
         p1 = plot(results.time, Te_MK; 
             ylabel="Temperature [MK]", legend=true, ylims=(0, max(maximum(Te_MK), maximum(Ti_MK))), label="Electron" ) 
         plot!(p1, results.time, Ti_MK; label="Ion")
-        p2 = plot(results.time, results.density; 
+        p2 = plot(results.time, results.electron_density; 
             ylabel="Density [cm⁻³]", legend=false,)
+        plot!(p2, results.time, results.ion_density; label="Ion")
         p3 = plot(results.time, results.electron_pressure; ylabel="Pressure [dyn cm⁻²]", legend=true, label="Electron")
         plot!(p3, results.time, results.ion_pressure; label="Ion")
         p4 = plot(results.time, results.velocity/1e5; ylabel="Velocity [km s⁻¹]", legend=false)

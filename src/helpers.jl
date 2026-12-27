@@ -403,6 +403,8 @@ end
 
 function create_results_structure(version::ebtelplusplus, solution, params, dt)
 
+    (; A_He) = params.version
+    
     # create the time range from user-specified dt
     t = range(params.timespan[1], params.timespan[2]; step=dt)
     time = collect(t)
@@ -412,7 +414,8 @@ function create_results_structure(version::ebtelplusplus, solution, params, dt)
     
     P_e = states[1,:]
     P_i = states[2,:]
-    n = states[3,:]
+    n_e = states[3,:]
+    n_i = n_e * (1 + A_He) / (1 + 2*A_He)
     T_e = states[4,:]
     T_i = states[5,:]
     v = [calculate_velocity(version, u, params, time[i]) for (i, u) in enumerate(states.u)]
@@ -425,7 +428,8 @@ function create_results_structure(version::ebtelplusplus, solution, params, dt)
     P_a_i = last.(T_apex)
 
     return two_fluid_simulation_results(
-        density = n, 
+        electron_density = n_e, 
+        ion_density = n_i, 
         electron_temperature = T_e, 
         ion_temperature = T_i,
         electron_pressure = P_e,

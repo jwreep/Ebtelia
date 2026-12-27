@@ -188,7 +188,8 @@ Base.@kwdef struct single_fluid_simulation_results
     dt::Float64
 end
 Base.@kwdef struct two_fluid_simulation_results
-    density::Vector{Float64}
+    electron_density::Vector{Float64}
+    ion_density::Vector{Float64}
     electron_temperature::Vector{Float64}
     ion_temperature::Vector{Float64}
     electron_pressure::Vector{Float64}
