@@ -1,6 +1,7 @@
 [deps]
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 Ebtelia = "0d685509-234e-4a73-b3b0-f807fdcee2e4"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 
 [sources]
 Ebtelia = {path = ".."}

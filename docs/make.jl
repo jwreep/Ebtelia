@@ -2,7 +2,13 @@ using Documenter, Ebtelia
 
 makedocs(
     sitename = "Ebtelia",
-    pages = ["Home" => "index.md", "Installation" => "install.md"],
+    pages = [
+        "Home" => "index.md", 
+        "Installation" => "install.md",
+        "Examples" => [
+            "examples/index.md",
+        ],
+    ],
 )
 
 deploydocs(
