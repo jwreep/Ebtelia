@@ -6,7 +6,7 @@ makedocs(
 )
 
 deploydocs(
-    repo = "github.com/USERNAME/REPO.git",
+    repo = "github.com/jwreep/Ebtelia.git",
     devbranch = "main",
     versions = nothing,  # one copy of the site, no version folders
 )
