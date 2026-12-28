@@ -19,4 +19,4 @@ elemental abundances (Reep et al 2024).
   - [EBTEL-1 examples from Klimchuk et al. 2008](examples/klimchuk2008.md)
   - [EBTEL-2 examples from Cargill et al. 2012](examples/cargill2012.md)
   - [ebtel++ examples from Barnes et al. 2016](examples/barnes2016.md)
-  - [EBTEL-3 examples from Rajhans et al. 2022](examples/barnes2016.md)
+  - [EBTEL-3 examples from Rajhans et al. 2022](examples/rajhans2022.md)
