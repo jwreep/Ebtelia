@@ -11,6 +11,7 @@ makedocs(
             "examples/index.md",
             "examples/klimchuk2008.md",
             "examples/cargill2012.md",
+            "examples/barnes2016.md",
         ],
     ],
 )
