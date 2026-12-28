@@ -116,9 +116,9 @@ plot2 = plot(simulation1_results.time, simulation1_results.ion_temperature/1e6;
 plot!(plot2, simulation2_results.time, simulation2_results.ion_temperature/1e6,
       label="τ = 40 s", )
 plot!(plot2, simulation3_results.time, simulation3_results.ion_temperature/1e6,
-      label="τ = 40 s", )
+      label="τ = 200 s", )
 plot!(plot2, simulation4_results.time, simulation4_results.ion_temperature/1e6,
-      label="τ = 40 s", )
+      label="τ = 500 s", )
 plot!(xticks = 10.0 .^ (0:3), minorticks = 9)
 
 plot3 = plot(simulation1_results.time, simulation1_results.electron_density/1e8;

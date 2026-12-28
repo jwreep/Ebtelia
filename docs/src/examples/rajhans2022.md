@@ -1,4 +1,4 @@
-## Rajhans, Tripathi, Bradshaw, Kashyap, and Klimchuk 2022
+# Rajhans, Tripathi, Bradshaw, Kashyap, & Klimchuk 2022
 
 The fourth EBTEL version, confusing called EBTEL-3, was published in Rajhans et al. 2022, ApJ 924, 13.  This version does 
 NOT include the two-fluid changes of ebtel++, but instead diverges from EBTEL-2.  The main difference is that it incorporates

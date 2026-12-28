@@ -4,7 +4,7 @@ using OrdinaryDiffEq
 using Plots
 using Unitful
 
-export Params, run_ebtel, heating_event, plot_sim, calculate_DEM, plot_DEM
+export Params, run_ebtel, heating_event, beam_event, plot_sim, calculate_DEM, plot_DEM
 
 include("constants.jl")
 include("parameters.jl")

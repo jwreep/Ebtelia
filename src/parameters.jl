@@ -148,8 +148,9 @@ Base.@kwdef struct Params
     conduction::Symbol = :saturated                       # What method of thermal conduction to use in calculations
     version::ebtel_version = ebtel1()                     # What version of EBTEL to use
     initial_state::Union{Nothing, Tuple{Float64, Float64}} = nothing   # initial (T0, n0), or nothing to compute it
+    area_ratio::Tuple{Float64, Float64} = (1.0, 1.0)      # The cross-sectional area ratios (0-to-c, TR-to-c)
 
-    function Params(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
+    function Params(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, area_ratio, )
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
@@ -160,7 +161,9 @@ Base.@kwdef struct Params
             throw(ArgumentError("The timespan must go forward in time!"))
         conduction in (:classical, :saturated,) ||
             throw(ArgumentError("The conduction calculation must be either :saturated or :classical"))
-        return new(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, )
+        area_ratio[1] > 0 && area_ratio[2] > 0 ||
+            throw(ArgumentError("The area ratios must both be greater than 0"))
+        return new(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, area_ratio, )
     end
 end
 
