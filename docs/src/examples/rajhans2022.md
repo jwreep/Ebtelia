@@ -32,7 +32,8 @@ ebtel3_results = run_ebtel(p_e3; dt=1);
 plot1 = plot(ebtel2_results.time, ebtel2_results.temperature/1e7; 
             ylabel="T̄ [10 MK]", ylims=(0, 2.6), legend=true, 
             xlabel="Time [s]", xlims=(0,2e3), label="EBTEL-2",)
-plot!(plot1, ebtel3_results.time, ebtel3_results.temperature/1e7, label="EBTEL-3",)
+plot!(plot1, ebtel3_results.time, ebtel3_results.temperature/1e7, 
+        label="EBTEL-3",)
 plot2 = plot(ebtel2_results.time, ebtel2_results.density/1e10;
             ylabel="n̄ [10¹⁰ cm⁻³]", ylims=(0,1.6), legend=false, 
             xlabel="Time [s]", xlims=(0,4e3))

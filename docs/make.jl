@@ -13,6 +13,7 @@ makedocs(
             "examples/cargill2012.md",
             "examples/barnes2016.md",
             "examples/rajhans2022.md",
+            "examples/cargill2022.md",
         ],
     ],
 )

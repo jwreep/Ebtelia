@@ -8,8 +8,10 @@ of the EBTEL code, which are also available in IDL and Python, with various phys
 equations.  It currently is compatible with EBTEL-1 (Klimchuk et al 2008), [EBTEL-2](https://github.com/rice-solar-physics/EBTEL) (Cargill et al 2012), 
 [EBTEL-3](https://github.com/rice-solar-physics/EBTEL3) (Rajhans et al 2022), and the original [ebtel++](https://github.com/rice-solar-physics/ebtelplusplus) (Barnes et al 2016).  
 
-It does not yet incorporate cross-sectional area expansion (Cargill et al 2022) or time-variable
-elemental abundances (Reep et al 2024).  
+Cross-sectional area expansion is incorporated for EBTEL-1, EBTEL-2, and ebtel++ (Cargill et al 2022), but not with EBTEL-3.  The
+code defaults to uniform cross-sectional area.
+
+Time-variable elemental abundances are not yet incorporated (Reep et al 2024).  
 
 
 # Table of Contents
@@ -20,3 +22,4 @@ elemental abundances (Reep et al 2024).
   - [EBTEL-2 examples from Cargill et al. 2012](examples/cargill2012.md)
   - [ebtel++ examples from Barnes et al. 2016](examples/barnes2016.md)
   - [EBTEL-3 examples from Rajhans et al. 2022](examples/rajhans2022.md)
+  - [EBTEL-2 examples from Cargill et al. 2022](examples/cargill2022.md)
