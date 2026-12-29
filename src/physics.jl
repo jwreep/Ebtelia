@@ -36,8 +36,9 @@ Calculates the single fluid thermal conduction term for a given temperature, den
 """
 function thermal_conduction(temperature, density, params)
     (; c2, kappa0, beta, boltzmann_correction) = params.version
+    L_c = geometry_factors(params.geometry, params)[1]
 
-    F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / params.L
+    F_c = (-2/7) * kappa0 * (temperature/c2)^(7/2) / L_c
     if params.conduction == :classical
         return F_c
     elseif params.conduction == :saturated
@@ -50,8 +51,9 @@ function thermal_conduction(temperature, density, params)
 end
 function electron_thermal_conduction(temperature, density, params)
     (; c2, kappa_e, beta) = params.version
+    L_c = geometry_factors(params.geometry, params)[1]
 
-    F_c = (-2/7) * kappa_e * (temperature/c2)^(7/2) / params.L
+    F_c = (-2/7) * kappa_e * (temperature/c2)^(7/2) / L_c
     if params.conduction == :classical
         return F_c
     elseif params.conduction == :saturated
@@ -64,10 +66,11 @@ function electron_thermal_conduction(temperature, density, params)
 end
 function ion_thermal_conduction(temperature, density, params)
     (; c2, kappa_i, beta, boltzmann_correction) = params.version
+    L_c = geometry_factors(params.geometry, params)[1]
 
     average_mass = calculate_mass_per_electron(params.version)
 
-    F_c = (-2/7) * kappa_i * (temperature/c2)^(7/2) / params.L
+    F_c = (-2/7) * kappa_i * (temperature/c2)^(7/2) / L_c
     if params.conduction == :classical
         return F_c
     elseif params.conduction == :saturated
@@ -93,16 +96,19 @@ function calculate_initial_conditions(params; max_iterations=100)
         return params.initial_state
     end
 
-    T_0 = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
-    n_0 = sqrt( params.Q0 / ( (1+c1) * emissivity(T_0; rad_losses = params.rad_losses) ) )
+    # the geometry (expanding area and TR width, if used)
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+
+    T_0 = c2 * (3.5 * (A_TR/A_0) * ((c1 - L_TR/L_c)/(1+c1*A_TR/A_c)) * params.Q0 * L_c^2 / kappa0 )^(2/7)
+    n_0 = sqrt( L_star * params.Q0 / ( L_c * (1+c1*A_TR/A_c) * emissivity(T_0; rad_losses = params.rad_losses) ) )
     for _ in 1:max_iterations
         if typeof(params.version) == ebtelplusplus
             c1 = calculate_c1(params.version, params, T_0, T_0, n_0)
         else
             c1 = calculate_c1(params.version, params, T_0, n_0)
         end
-        T_new = c2 * (3.5 * (c1/(1+c1)) * params.Q0 * params.L^2 / kappa0 )^(2/7)
-        n_new = sqrt( params.Q0 / ( (1+c1) * emissivity(T_new; rad_losses = params.rad_losses) ) )
+        T_new = c2 * (3.5 * (A_TR/A_0) * ((c1 - L_TR/L_c)/(1+c1*A_TR/A_c)) * params.Q0 * L_c^2 / kappa0 )^(2/7)
+        n_new = sqrt( L_star * params.Q0 / ( L_c * (1+c1*A_TR/A_c) * emissivity(T_new; rad_losses = params.rad_losses) ) )
         
         if isapprox(T_new, T_0, rtol=1e-4)
             T_0 = T_new
@@ -163,6 +169,8 @@ function calculate_c1(version::Union{ebtel2, ebtel3}, params, T, n)
         return version.c1
     end
     
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+    
     gravity_factor = calculate_gravity_exp_factor(version, T, params)^2
     
     Λ = emissivity(T; rad_losses = params.rad_losses)
@@ -171,7 +179,7 @@ function calculate_c1(version::Union{ebtel2, ebtel3}, params, T, n)
     c1_eq = 2 * gravity_factor * Λ_ratio
     c1_rad = 0.6 * gravity_factor * Λ_ratio
     
-    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) / (7 * c1_eq * params.L^2 * Λ)
+    n_eq_squared = 2 * kappa0 * (T/c2)^(3.5) * A_0 * L_star / (7 * A_TR * L_c^3 * Λ * (c1_eq - L_TR/L_c))
     n_squared_ratio = n^2 / n_eq_squared
     
     if( n_squared_ratio >= 1 )
@@ -191,6 +199,8 @@ function calculate_c1(version::ebtelplusplus, params, T_e, T_i, n)
         return version.c1
     end
     
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+    
     gravity_factor = calculate_gravity_exp_factor(version, T_e, T_i, params)^2
     
     Λ = emissivity(T_e; rad_losses = params.rad_losses)
@@ -203,7 +213,7 @@ function calculate_c1(version::ebtelplusplus, params, T_e, T_i, n)
     F_i = ion_thermal_conduction(T_e, n, params) 
         # intentionally using T_e for the ions because it's an equilibrium calculation
     
-    n_eq_squared = -(F_e + F_i) / (c1_eq * params.L * Λ) 
+    n_eq_squared = -(A_0/A_TR)*(L_star/L_c^2)*(F_e + F_i) / ((c1_eq - L_TR/L_c) * Λ) 
     n_squared_ratio = n^2 / n_eq_squared
     
     if( n_squared_ratio >= 1 )
@@ -314,8 +324,11 @@ function ebtel_equations!(version::Union{ebtel1, ebtel2, ebtel3}, du, u, p, t)
     # heating:
     Q = calculate_heating_rate(p.version, p, t)
         
+    # the geometry (expanding area and TR width, if used)
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(p.geometry, p)
+
     # the derivatives:
-    du[1] = (gamma-1)*( Q - R_c * (1.0 + c1) ) 
+    du[1] = (gamma-1)*( Q - (L_c / L_star) * R_c * (1.0 + c1 * (A_TR/A_c)) ) 
     
     if typeof(p.version) == ebtel3
         # version 3 modifies the pressure and density equations to account for kinetic energy
@@ -340,7 +353,7 @@ function ebtel_equations!(version::Union{ebtel1, ebtel2, ebtel3}, du, u, p, t)
         end
         
     else
-        du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*p.L*u[3]) * (c1 * R_c * p.L + F_0)
+        du[2] = -(c2*(gamma-1))/(2*gamma*c3*boltzmann_correction*k_B*L_c*u[3]) * ((c1-L_TR/L_c) * R_c * ((A_TR * L_c^2)/(A_c * L_star)) + (A_0/A_c)*F_0)
         
         # non-thermal electron beam
         for event in p.beam_events

@@ -72,6 +72,7 @@ struct differential_emission_measure
 end
 
 
+
 abstract type ebtel_version end
 
 Base.@kwdef struct ebtel1 <: ebtel_version
@@ -136,6 +137,37 @@ function Base.convert(::Type{ebtel_version}, name::Symbol)
 end
 
 
+
+abstract type loop_geometry end
+struct uniform_area <: loop_geometry end
+struct expanding_area <: loop_geometry end
+function geometry_factors(::uniform_area, params)
+    return params.L, 0.0, params.L, 1.0, 1.0, 1.0
+end
+function geometry_factors(::expanding_area, params)
+    L_c = (1 - params.TR_fraction) * params.L
+    L_TR = params.TR_fraction * params.L
+    L_star = L_c + L_TR * (params.area[1] / params.area[3])
+    return L_c, L_TR, L_star, params.area[1], params.area[2], params.area[3]
+end
+
+# For now, default everything to uniform area, but this will change later!
+default_geometry(::ebtel_version) = uniform_area()   
+# default_geometry(::ebtelia) = expanding_area()
+default_geometry(s::Symbol) = default_geometry(convert(ebtel_version, s))
+
+const geometry_list = Dict(
+    :uniform => uniform_area(),
+    :expanding => expanding_area(),
+)
+
+function Base.convert(::Type{loop_geometry}, name::Symbol)
+    haskey(geometry_list, name) ||
+        throw(ArgumentError("Unknown geometry :$name, choose from $(collect(keys(geometry_list)))"))
+    return geometry_list[name]
+end
+
+
 Base.@kwdef struct Params
     L::Float64 = 5e9                                      # Loop HALF-length [cm]
     Q0::Float64 = 1e-5                                    # Loop-averaged background heating rate [erg/s/cm^3]
@@ -148,9 +180,11 @@ Base.@kwdef struct Params
     conduction::Symbol = :saturated                       # What method of thermal conduction to use in calculations
     version::ebtel_version = ebtel1()                     # What version of EBTEL to use
     initial_state::Union{Nothing, Tuple{Float64, Float64}} = nothing   # initial (T0, n0), or nothing to compute it
-    area_ratio::Tuple{Float64, Float64} = (1.0, 1.0)      # The cross-sectional area ratios (0-to-c, TR-to-c)
+    TR_fraction::Float64 = 0.15                           # The fraction of the TR to total loop length, used by expanding area
+    area::Tuple{Float64, Float64, Float64} = (1,1,1)       # The cross-sectional area (TR, 0 c)
+    geometry::loop_geometry = default_geometry(version)   # whether to use expanding or uniform area
 
-    function Params(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, area_ratio, )
+    function Params(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, TR_fraction, area, geometry, )
         L > 0 || 
             throw(ArgumentError("The loop length must be positive"))
         Q0 >= 0 ||
@@ -161,9 +195,9 @@ Base.@kwdef struct Params
             throw(ArgumentError("The timespan must go forward in time!"))
         conduction in (:classical, :saturated,) ||
             throw(ArgumentError("The conduction calculation must be either :saturated or :classical"))
-        area_ratio[1] > 0 && area_ratio[2] > 0 ||
-            throw(ArgumentError("The area ratios must both be greater than 0"))
-        return new(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, area_ratio, )
+        area[1] > 0 && area[2] > 0 && area[3] > 0 ||
+            throw(ArgumentError("The cross-sectional areas must be greater than 0"))
+        return new(L, Q0, partition0, events, rad_losses, timespan, beam_events, conduction, version, initial_state, TR_fraction, area, geometry, )
     end
 end
 

@@ -133,8 +133,10 @@ function calculate_velocity(version::Union{ebtel1, ebtel2}, u, params, time)
     P, n, T = u
     c1 = calculate_c1(params.version, params, T, n)
         
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+    
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
+    R_TR = (A_TR/A_0)*(L_c^2/L_star)*(c1 - L_TR/L_c) * n^2 * emissivity(T; rad_losses = params.rad_losses)
 
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
@@ -153,8 +155,10 @@ function calculate_velocity(version::ebtelplusplus, u, params, time)
     P_e, P_i, n, T_e, T_i = u
     c1 = calculate_c1(params.version, params, T_e, T_i, n)
     
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+    
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T_e; rad_losses = params.rad_losses) * params.L
+    R_TR = (A_TR/A_0)*(L_c^2/L_star)*(c1 - L_TR/L_c) * n^2 * emissivity(T_e; rad_losses = params.rad_losses)
 
     # thermal conduction:
     F_e = electron_thermal_conduction(T_e, n, params)
@@ -233,14 +237,16 @@ function calculate_DEM_at_time(version::Union{ebtel1,ebtel2,ebtel3}, u, params; 
     
     P, n, T = u
     c1 = calculate_c1(version, params, T, n)
-    
+
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+
     if typeof(version) != ebtel1 
         # in version 2 and up, the DEM uses the TR pressure, not the coronal-average pressure
         # this redefines P -> P_TR
         P *= calculate_gravity_exp_factor(version, T, params)
     end
     
-    total_coronal_DEM = 2 * params.L * n^2
+    total_coronal_DEM = 2 * L_c * n^2
     DEM_corona = zeros(Float64, length(T_bins))
     T_max = log10(T / c2)
     
@@ -255,7 +261,7 @@ function calculate_DEM_at_time(version::Union{ebtel1,ebtel2,ebtel3}, u, params; 
     DEM_corona[in_range] .= total_coronal_DEM / sum(dT[in_range])
     
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T; rad_losses = params.rad_losses) * params.L
+    R_TR = (A_TR/A_0)*(L_c^2/L_star)*(c1 - L_TR/L_c) * n^2 * emissivity(T; rad_losses = params.rad_losses)
 
     # thermal conduction:
     F_0 = thermal_conduction(T, n, params)
@@ -335,9 +341,11 @@ function calculate_DEM_at_time(version::ebtelplusplus, u, params; T_bins=range(4
     P_e, P_i, n, T_e, T_i = u
     c1 = calculate_c1(version, params, T_e, T_i, n)
 
+    L_c, L_TR, L_star, A_TR, A_0, A_c = geometry_factors(params.geometry, params)
+
     P = (P_e + P_i) * calculate_gravity_exp_factor(version, T_e, T_i, params)
 
-    total_coronal_DEM = 2 * params.L * n^2
+    total_coronal_DEM = 2 * L_c * n^2
     DEM_corona = zeros(Float64, length(T_bins))
     T_max = log10(T_e / c2)
     
@@ -352,7 +360,7 @@ function calculate_DEM_at_time(version::ebtelplusplus, u, params; T_bins=range(4
     DEM_corona[in_range] .= total_coronal_DEM / sum(dT[in_range])
     
     # radiation:
-    R_TR = c1 * n^2 * emissivity(T_e; rad_losses = params.rad_losses) * params.L
+    R_TR = (A_TR/A_0)*(L_c^2/L_star)*(c1 - L_TR/L_c) * n^2 * emissivity(T_e; rad_losses = params.rad_losses)
 
     # thermal conduction:
     F_e = electron_thermal_conduction(T_e, n, params)
